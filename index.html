@@ -15758,6 +15758,7 @@ window.riskSubmit = async () => {
         validityHours: hrs, createdAt: now
     };
     if (ra) { data.assessmentId = ra.id; data.assessmentNo = ra.refNo || ''; }
+    if (window._risk._permitExtra) Object.assign(data, window._risk._permitExtra);
     if (ov) { data.overrideRequested = true; data.overrideReason = w.override.trim(); }
     if (self) {
         data.status = 'approved'; data.issuedAt = now; data.approvedAt = now; data.expiresAt = now + hrs * 3600000;
@@ -16187,425 +16188,335 @@ window.riskLoadAuditCats = async () => {
 window._risk.auditCats = window._risk.auditCats && window._risk.auditCats.length ? window._risk.auditCats : window.riskAuditDefaults();
 
 
+// ===== التحقيق في الحادث: ست خطوات ببوابات (صورة 7) — كل خطوة قائمة فحص ثنائية اللغة ولا تُفتح التالية قبل اكتمال السابقة =====
+// بند: [المعرّف، English، العربية، 'r' = مطلوب | 'o' = اختياري]
+window.RISK_INV_STEPS = [
+    { n: 1, t: ['Ensure Safety and Immediate Action', 'تأمين السلامة والإجراء الفوري'],
+      d: ['Make the area safe, provide first aid and prevent further harm.', 'أمّن المكان وقدّم الإسعاف الأولي وامنع المزيد من الأذى.'],
+      g: ['Stop more injuries from happening', 'منع وقوع إصابات إضافية'], items: [
+        ['a', 'Area made safe and further harm prevented', 'تم تأمين المكان ومنع المزيد من الأذى', 'r'],
+        ['b', 'First aid provided or emergency services called', 'تم تقديم الإسعاف الأولي أو استدعاء خدمات الطوارئ', 'r'],
+        ['c', 'Hazard isolated or the work stopped', 'تم عزل الخطر أو إيقاف العمل', 'r'],
+        ['d', 'Responsible manager informed', 'تم إبلاغ المسؤول', 'r'],
+        ['e', 'Scene preserved: nothing changed before documenting', 'حُفظ موقع الحادث: لا تغيير قبل التوثيق', 'r']] },
+    { n: 2, t: ['Gather Information', 'جمع المعلومات'],
+      d: ['Collect facts, photos, witness statements, maintenance records, permits and relevant documents.', 'اجمع الوقائع والصور وإفادات الشهود وسجلات الصيانة والتصاريح والمستندات ذات الصلة.'],
+      g: ['Get accurate and complete information', 'الحصول على معلومات دقيقة وكاملة'], items: [
+        ['a', 'Facts and timeline recorded', 'سُجلت الوقائع والتسلسل الزمني', 'r'],
+        ['b', 'Photos and evidence collected', 'جُمعت الصور والأدلة', 'r'],
+        ['c', 'Witness statements taken', 'أُخذت إفادات الشهود', 'r'],
+        ['d', 'Maintenance and inspection records reviewed', 'روجعت سجلات الصيانة والفحص', 'o'],
+        ['e', 'Permits, risk assessment and JSA reviewed', 'روجعت التصاريح وتقييم المخاطر وتحليل سلامة المهمة', 'o'],
+        ['f', 'Relevant documents and procedures collected', 'جُمعت المستندات والإجراءات ذات الصلة', 'o']] },
+    { n: 3, t: ['Identify the Causes', 'تحديد الأسباب'],
+      d: ['Find the immediate, underlying and root causes using tools such as 5 Whys or Fishbone.', 'حدّد الأسباب المباشرة والكامنة والجذرية بأدوات مثل 5 Whys أو Fishbone.'],
+      g: ['Understand why it happened', 'فهم لماذا حدث'], items: [
+        ['a', 'Immediate causes identified', 'حُددت الأسباب المباشرة', 'r'],
+        ['b', 'Underlying causes identified', 'حُددت الأسباب الكامنة', 'r'],
+        ['c', 'Root cause identified using 5 Whys or Fishbone', 'حُدد السبب الجذري بأداة 5 Whys أو Fishbone', 'r']] },
+    { n: 4, t: ['Evaluate the Findings', 'تقييم النتائج'],
+      d: ['Analyse the causes and determine whether procedures, training, equipment or management systems failed.', 'حلّل الأسباب وحدّد هل فشلت الإجراءات أو التدريب أو المعدات أو نظم الإدارة.'],
+      g: ['Find what went wrong', 'معرفة ما الذي أخفق'], items: [
+        ['a', 'Procedures evaluated (adequacy and compliance)', 'تم تقييم الإجراءات (الكفاية والالتزام)', 'r'],
+        ['b', 'Training and competence evaluated', 'تم تقييم التدريب والكفاءة', 'r'],
+        ['c', 'Equipment and maintenance evaluated', 'تم تقييم المعدات والصيانة', 'r'],
+        ['d', 'Management system and supervision evaluated', 'تم تقييم نظام الإدارة والإشراف', 'r']] },
+    { n: 5, t: ['Recommend Corrective Actions', 'التوصية بالإجراءات التصحيحية'],
+      d: ['Suggest actions to remove the causes: elimination, substitution, engineering, administrative or PPE controls.', 'اقترح إجراءات لإزالة الأسباب: إزالة أو استبدال أو ضوابط هندسية أو إدارية أو معدات وقاية.'],
+      g: ['Prevent similar incidents', 'منع تكرار حوادث مشابهة'], items: [
+        ['a', 'Actions follow the hierarchy of controls', 'الإجراءات وفق هرم الضوابط', 'r'],
+        ['b', 'Each action has an owner and a due date', 'لكل إجراء مسؤول وموعد', 'r'],
+        ['c', 'Actions cover all identified causes', 'الإجراءات تغطي كل الأسباب المحددة', 'r']] },
+    { n: 6, t: ['Implement and Follow Up', 'التنفيذ والمتابعة'],
+      d: ['Ensure actions are implemented, assign responsibilities and review their effectiveness.', 'تأكد من تنفيذ الإجراءات وعيّن المسؤوليات وراجع فعاليتها.'],
+      g: ["Make sure it doesn't happen again", 'التأكد من عدم تكرار الحادث'], items: [
+        ['a', 'Actions implemented and verified effective', 'نُفذت الإجراءات وتم التحقق من فعاليتها', 'r'],
+        ['b', 'Lessons learned shared with the workers', 'شُوركت الدروس المستفادة مع العاملين', 'r'],
+        ['c', 'Procedures and risk assessments updated where needed', 'حُدثت الإجراءات وتقييمات المخاطر عند الحاجة', 'o']] }
+];
+window.RISK_INV_6M = [['man', 'Man (People)', 'الإنسان (الأفراد)'], ['machine', 'Machine (Equipment)', 'الآلة (المعدات)'], ['method', 'Method (Procedure)', 'الطريقة (الإجراءات)'], ['material', 'Material', 'المواد'], ['measurement', 'Measurement (Inspection)', 'القياس (الفحص)'], ['environment', 'Environment', 'البيئة']];
 
-
-// ===== الخطوة 2 من سلسلة البوابات: تقييم المخاطر (Risk Assessment) — مصفوفة 5×5 + هرم الضوابط + اعتماد حسب الخطر المتبقي =====
-window.RISK_RA_LIK = [['Rare', 'نادر'], ['Unlikely', 'غير محتمل'], ['Possible', 'محتمل'], ['Likely', 'مرجح'], ['Almost certain', 'شبه مؤكد']];
-window.RISK_RA_SEV = [['Negligible', 'طفيفة'], ['Minor', 'بسيطة'], ['Moderate', 'متوسطة'], ['Major', 'كبيرة'], ['Catastrophic', 'كارثية']];
-window.RISK_RA_CTRL_LV = { elim: ['Elimination', 'الإزالة'], subs: ['Substitution', 'الاستبدال'], eng: ['Engineering', 'ضوابط هندسية'], adm: ['Administrative', 'ضوابط إدارية'], ppe: ['PPE', 'معدات الوقاية'] };
-window.RISK_RA_LV = {
-    low:      { en: 'Low',      ar: 'منخفض', c: '#047857', bg: '#e7f6ee' },
-    medium:   { en: 'Medium',   ar: 'متوسط', c: '#b45309', bg: '#fff4e5' },
-    high:     { en: 'High',     ar: 'مرتفع', c: '#c2410c', bg: '#ffece0' },
-    critical: { en: 'Critical', ar: 'حرج',   c: '#b91c1c', bg: '#fdecec' }
+// ---- الحالة (تُحمَّل من سجل الحادث إن وُجد) ----
+window.riskInvState = (i) => {
+    const U = window._risk.invUI;
+    if (U && U.id === i.id) return U;
+    const v = i.inv || {};
+    const st = { id: i.id, step: 1, tick: {}, fb: Object.assign({}, v.fb || {}), ev: v.ev || '', cat: i.rootCauseCategory || '', whys: (i.whys || []).slice(0, 5), contrib: i.contributing || '', root: i.rootCause || '', close: i.closureNote || '' };
+    window.RISK_INV_STEPS.forEach(s => (v['c' + s.n] || []).forEach(x => { st.tick[s.n + x.id] = x.s === 'ok'; }));
+    const first = window.RISK_INV_STEPS.find(s => !((v['s' + s.n] || 0) > 0)); st.step = first ? first.n : 6;
+    window._risk.invUI = st; return st;
 };
-window.RISK_RA_REVIEW_DAYS = { low: 365, medium: 365, high: 180, critical: 90 };
-// ضوابط مقترحة لكل خطر: [المستوى، English، العربية]
-window.RISK_HAZ_CTRL = {
-    slips: [['eng', 'Install non-slip flooring and drainage', 'تركيب أرضيات مانعة للانزلاق وتصريف مناسب'], ['adm', 'Clean spills immediately and keep walkways clear', 'تنظيف الانسكابات فوراً وإبقاء الممرات خالية'], ['ppe', 'Wear slip-resistant safety footwear', 'ارتداء أحذية سلامة مانعة للانزلاق']],
-    height: [['elim', 'Do the work at ground level where possible', 'تنفيذ العمل على مستوى الأرض متى أمكن'], ['eng', 'Use guardrails, scaffolds or MEWPs instead of ladders', 'استخدام درابزين أو سقالات أو منصات رفع بدل السلالم'], ['ppe', 'Full-body harness with inspected anchor points', 'حزام جسم كامل مع نقاط تثبيت مفحوصة']],
-    electrical: [['elim', 'Isolate and de-energise before work (LOTO)', 'عزل مصدر الكهرباء وفصله قبل العمل (LOTO)'], ['eng', 'Use RCD protection and earthed equipment', 'استخدام حماية التيار المتبقي ومعدات مؤرضة'], ['adm', 'Allow only authorised electricians to work', 'السماح للكهربائيين المعتمدين فقط بالعمل']],
-    machinery: [['eng', 'Fit fixed guards and emergency stops', 'تركيب حواجز ثابتة وأزرار إيقاف طارئ'], ['adm', 'Train operators and apply lockout during maintenance', 'تدريب المشغلين وتطبيق العزل أثناء الصيانة'], ['ppe', 'Wear fitted clothing, gloves and eye protection', 'ارتداء ملابس مناسبة وقفازات وحماية للعين']],
-    manual: [['eng', 'Use trolleys, hoists or lifting aids', 'استخدام عربات أو رافعات أو وسائل مساعدة'], ['adm', 'Share heavy loads between two or more workers', 'تقاسم الأحمال الثقيلة بين عاملين أو أكثر'], ['adm', 'Train workers in safe lifting technique', 'تدريب العاملين على أسلوب الرفع الآمن']],
-    chemical: [['subs', 'Substitute with a less hazardous product', 'الاستبدال بمنتج أقل خطورة'], ['adm', 'Keep SDS available and label all containers', 'توفير صحائف السلامة وتوسيم الحاويات'], ['ppe', 'Wear suitable gloves, goggles and respirator', 'ارتداء قفازات ونظارات وكمامة مناسبة']],
-    fire: [['elim', 'Remove combustibles from the work area', 'إزالة المواد القابلة للاشتعال من منطقة العمل'], ['eng', 'Provide fire extinguishers and fire blankets nearby', 'توفير طفايات وبطانيات إطفاء قريبة'], ['adm', 'Issue a hot-work permit with a fire watch', 'إصدار تصريح أعمال ساخنة مع مراقب حريق']],
-    confined: [['elim', 'Do the work from outside the space if possible', 'تنفيذ العمل من خارج المكان إن أمكن'], ['eng', 'Ventilate and test the atmosphere before entry', 'التهوية وفحص الجو قبل الدخول'], ['adm', 'Assign an attendant and prepare a rescue plan', 'تعيين مراقب وإعداد خطة إنقاذ']],
-    noise: [['subs', 'Choose quieter tools or equipment', 'اختيار أدوات أو معدات أقل ضجيجاً'], ['eng', 'Enclose or isolate the noise source', 'عزل مصدر الضجيج أو حجبه'], ['ppe', 'Wear suitable hearing protection', 'ارتداء واقيات سمع مناسبة']],
-    lighting: [['eng', 'Install adequate temporary or fixed lighting', 'تركيب إضاءة كافية مؤقتة أو ثابتة'], ['adm', 'Inspect lighting before each shift', 'فحص الإضاءة قبل كل وردية'], ['ppe', 'Use head torches in dark areas', 'استخدام كشافات رأس في الأماكن المظلمة']],
-    temperature: [['adm', 'Schedule work in cooler hours and rotate workers', 'جدولة العمل في ساعات أبرد وتدوير العاملين'], ['eng', 'Provide shade, cooling or heating facilities', 'توفير مظلات وتبريد أو تدفئة'], ['adm', 'Provide drinking water and rest breaks', 'توفير مياه شرب وفترات راحة']],
-    radiation: [['elim', 'Use non-radiating methods where possible', 'استخدام طرق غير مشعة متى أمكن'], ['eng', 'Apply shielding and restrict access to the area', 'استخدام حواجز واقية وتقييد الدخول للمنطقة'], ['adm', 'Limit exposure time and monitor doses', 'تقليل زمن التعرض ومراقبة الجرعات']],
-    biological: [['eng', 'Provide handwashing and disinfection facilities', 'توفير مرافق غسل اليدين والتعقيم'], ['adm', 'Vaccinate and train workers on hygiene', 'تحصين العاملين وتدريبهم على النظافة'], ['ppe', 'Wear gloves, masks and protective clothing', 'ارتداء قفازات وكمامات وملابس واقية']],
-    dust: [['eng', 'Use wet methods and local exhaust ventilation', 'استخدام الطرق الرطبة وشفط موضعي'], ['adm', 'Limit the number of workers in the dusty area', 'تقليل عدد العاملين في المنطقة المغبرة'], ['ppe', 'Wear a suitable respirator (FFP/P)', 'ارتداء كمامة تنفس مناسبة (FFP/P)']],
-    vibration: [['subs', 'Use low-vibration tools', 'استخدام أدوات قليلة الاهتزاز'], ['adm', 'Rotate tasks and limit trigger time', 'تدوير المهام وتقليل زمن التشغيل'], ['ppe', 'Use anti-vibration gloves', 'استخدام قفازات مضادة للاهتزاز']],
-    ergonomic: [['eng', 'Adjust workstation height and layout', 'ضبط ارتفاع وتخطيط مكان العمل'], ['adm', 'Schedule micro-breaks and task rotation', 'جدولة استراحات قصيرة وتدوير المهام'], ['adm', 'Train workers on correct posture', 'تدريب العاملين على الوضعية الصحيحة']],
-    stress: [['adm', 'Balance workload and plan realistic deadlines', 'موازنة عبء العمل ووضع مواعيد واقعية'], ['adm', 'Provide supervisor support and open communication', 'توفير دعم المشرف وقنوات تواصل مفتوحة'], ['adm', 'Provide rest periods and welfare facilities', 'توفير فترات راحة ومرافق رعاية']],
-    falling: [['eng', 'Install toe boards, debris nets and exclusion zones', 'تركيب حواجز قدم وشبكات ومناطق محظورة'], ['adm', 'Secure tools and materials when working at height', 'تثبيت الأدوات والمواد عند العمل على ارتفاع'], ['ppe', 'Wear safety helmets with chin straps', 'ارتداء خوذات سلامة بحزام للذقن']],
-    traffic: [['eng', 'Separate vehicles and pedestrians with barriers', 'فصل المركبات عن المشاة بحواجز'], ['adm', 'Use a traffic management plan and banksmen', 'استخدام خطة إدارة مرور وموجّهين'], ['ppe', 'Wear high-visibility clothing', 'ارتداء ملابس عاكسة عالية الوضوح']],
-    violence: [['eng', 'Improve access control and security measures', 'تحسين التحكم بالدخول وإجراءات الأمن'], ['adm', 'Provide conflict-handling training and reporting channels', 'تدريب على التعامل مع النزاعات وقنوات إبلاغ'], ['adm', 'Avoid lone working in high-risk situations', 'تجنب العمل المنفرد في المواقف عالية الخطورة']],
-    housekeeping: [['adm', 'Apply a daily clean-as-you-go routine', 'تطبيق روتين تنظيف يومي أثناء العمل'], ['eng', 'Provide waste bins and designated storage areas', 'توفير حاويات نفايات ومناطق تخزين مخصصة'], ['adm', 'Keep walkways and exits clear at all times', 'إبقاء الممرات والمخارج خالية دائماً']]
-};
-
-// ---- دوال الحساب والحالة (تُستعمل أيضاً في اللوحة وبطاقات الإجراءات التصحيحية) ----
-window.riskRaLevel = (s) => s <= 4 ? 'low' : (s <= 9 ? 'medium' : (s <= 16 ? 'high' : 'critical'));
-window.riskRaPill = (lv) => {
-    const m = window.RISK_RA_LV[lv] || { en: lv || '-', ar: '', c: '#475569', bg: '#eef3f8' };
-    return `<span class="rk-pill" style="background:${m.bg};color:${m.c}">${window.esc(m.en)}${m.ar ? ' - ' + window.esc(m.ar) : ''}</span>`;
-};
-window.riskRaBadge = (priority) => window.riskRaPill(priority);
-window.riskRaStatus = (a) => a.status === 'approved' ? ((a.reviewDue || 0) <= Date.now() ? 'review_due' : 'approved') : (a.status || 'pending');
-window.riskRaState = () => {
-    window._risk.ra = window._risk.ra || { view: 'list', f: 'all', draft: null, detailId: null };
-    return window._risk.ra;
-};
-// تقييمات معتمدة سارية يمكن ربطها بتصريح (للقائد نفسه)
-window.riskRaApprovedList = () => {
-    const c = window.riskCtx(), seen = {}, all = [].concat(window._risk.assessments || [], window._risk.raLeaderApproved || []);
-    return all.filter(a => a.status === 'approved' && (a.reviewDue || 0) > Date.now() && a.leaderId === c.leaderId && !seen[a.id] && (seen[a.id] = true));
-};
-
-// ---- بناء السجل (دالة نقية مطابقة لقواعد risk_assessments) ----
-window.riskRaBuild = (d, c, now) => {
-    const rows = d.rows.map(r => {
-        const h = window.RISK_HAZ.find(x => x.k === r.hk) || {}, sc = r.L * r.S, rs = r.rL * r.rS;
-        return {
-            hk: r.hk, hz: h.en || r.hk, hzAr: h.ar || '', L: r.L, S: r.S, score: sc, level: window.riskRaLevel(sc),
-            ctrls: r.ctrls.map(x => ({ lv: x.lv, t: String(x.t).trim().slice(0, 300) })),
-            rL: r.rL, rS: r.rS, rScore: rs, rLevel: window.riskRaLevel(rs)
-        };
-    });
-    const inh = Math.max(...rows.map(r => r.score)), res = Math.max(...rows.map(r => r.rScore));
-    const inhLv = window.riskRaLevel(inh), resLv = window.riskRaLevel(res);
-    const need = resLv === 'low' ? 'auto' : (resLv === 'medium' ? 'leader' : (resLv === 'high' ? 'owner' : 'master'));
-    const self = resLv === 'low' || (resLv === 'medium' && (c.role === 'leader' || c.role === 'owner')) || (resLv === 'high' && c.role === 'owner');
-    const data = {
-        refNo: 'RA-' + new Date(now).getFullYear() + '-' + String(now).slice(-6),
-        companyId: c.companyId || '', leaderId: c.leaderId,
-        requesterId: c.uid, requesterName: c.name, requesterRole: c.role,
-        activity: String(d.activity).trim().slice(0, 200), location: String(d.location).trim().slice(0, 120),
-        workTypeKey: d.workTypeKey || '', persons: String(d.persons || '').trim().slice(0, 200),
-        owner: String(d.owner || '').trim().slice(0, 100), due: String(d.due || '').slice(0, 20),
-        rows, inherentScore: inh, inherentLevel: inhLv, residualScore: res, residualLevel: resLv,
-        needRole: need, status: self ? 'approved' : 'pending', createdAt: now,
-        hazId: d.hazId, hazNo: d.hazNo || ''
-    };
-    if (self) {
-        data.approvedAt = now;
-        data.approvedBy = resLv === 'low' ? 'auto' : c.name;
-        data.approvedByRole = resLv === 'low' ? 'auto' : c.role;
-        data.reviewDue = now + window.RISK_RA_REVIEW_DAYS[resLv] * 86400000;
+window.riskInvDone = (i, n) => ((i.inv || {})['s' + n] || 0) > 0;
+window.riskInvCapas = (i) => (window._risk.capas || []).filter(c => c.sourceType === 'incident' && c.sourceId === i.id);
+// التحقق من اكتمال الخطوة n
+window.riskInvCheck = (i, st, n) => {
+    const S = window.RISK_INV_STEPS[n - 1];
+    if (n > 1 && !window.riskInvDone(i, n - 1)) return { ok: false, msg: 'Complete the previous step first - أكمل الخطوة السابقة أولاً' };
+    if (S.items.some(x => x[3] === 'r' && !st.tick[n + x[0]])) return { ok: false, msg: 'Tick all required items - أكمل كل البنود المطلوبة' };
+    if (n === 3) {
+        const whys = st.whys.filter(w => (w || '').trim().length >= 3).length, fb = Object.values(st.fb).filter(w => (w || '').trim().length >= 3).length;
+        if (!st.cat) return { ok: false, msg: 'Choose the root cause category - اختر فئة السبب الجذري' };
+        if (whys < 3 && fb < 3) return { ok: false, msg: 'Fill at least 3 Whys or 3 Fishbone categories - أكمل 3 أسئلة لماذا أو 3 فئات Fishbone' };
+        if ((st.root || '').trim().length < 10) return { ok: false, msg: 'Root cause summary is required - ملخص السبب الجذري مطلوب' };
     }
-    return data;
-};
-
-// ---- تنسيقات إضافية ----
-window.riskInjectCss2 = () => {
-    if (document.getElementById('rkExtraCss2')) return;
-    const st = document.createElement('style'); st.id = 'rkExtraCss2';
-    st.textContent = `
-#winRiskPermits .rk-sel{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:7px 8px;font-size:12px;color:#0b2540;font-weight:700;outline:none;max-width:100%}
-#winRiskPermits .rk-inp{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#0b2540;font-weight:600;outline:none;width:100%}
-#winRiskPermits .rk-inp:focus,#winRiskPermits .rk-sel:focus{border-color:#1f76bd}
-#winRiskPermits .rk-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-#winRiskPermits .rk-lab{font-size:10.5px;font-weight:800;color:#486581;margin-bottom:3px;display:block}
-#winRiskPermits .rk-ctrl{display:flex;gap:6px;align-items:center;margin-bottom:6px}
-#winRiskPermits .rk-sug{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:#eef6fc;border:1px dashed #8fb4d4;color:#1f5f94;text-align:right}
-#winRiskPermits .rk-x{width:28px;height:28px;border-radius:8px;background:#fdecec;color:#b91c1c;font-weight:900;flex-shrink:0}
-#winRiskPermits .rk-matrix{border-collapse:collapse;font-size:10px;font-weight:900;text-align:center}
-#winRiskPermits .rk-matrix td,#winRiskPermits .rk-matrix th{width:34px;height:26px;border:2px solid #fff;color:#0b2540}
-#winRiskPermits .rk-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
-#winRiskPermits .rk-tbl th{background:#eef3f8;color:#334e68;font-weight:900;padding:7px 8px;text-align:right;border-bottom:1px solid #dbe5ee}
-#winRiskPermits .rk-tbl td{padding:8px;border-bottom:1px solid #eef3f8;vertical-align:top;color:#0b2540}`;
-    document.head.appendChild(st);
-};
-
-// ---- الاستماع للتقييمات ----
-window.riskRaListen = () => {
-    window.riskScopedListen('risk_assessments', 'own', list => {
-        window._risk.assessments = list; window.riskTabsRefresh();
-        if (window._risk.tab === 'ra') window.riskRaRender();
-    }, 'raUnsubs');
-    // العضو يرى تقييمات قائده المعتمدة (لاختيارها في التصريح)
-    (window._risk.raUnsubs2 || []).forEach(u => { try { u(); } catch (e) {} });
-    window._risk.raUnsubs2 = [];
-    const c = window.riskCtx();
-    if (c.role === 'member' && c.leaderId) {
-        const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'risk_assessments'), where('leaderId', '==', c.leaderId), where('status', '==', 'approved'));
-        window._risk.raUnsubs2.push(onSnapshot(q, s => { window._risk.raLeaderApproved = s.docs.map(d => ({ id: d.id, ...d.data() })); }, e => console.warn('ra approved', e)));
+    if (n === 4 && (st.ev || '').trim().length < 10) return { ok: false, msg: 'Describe what failed - صف ما الذي أخفق' };
+    if (n === 5 && !['near_miss', 'first_aid'].includes(i.class) && !window.riskInvCapas(i).length) return { ok: false, msg: 'Create at least one corrective action - أنشئ إجراءً تصحيحياً واحداً على الأقل' };
+    if (n === 6) {
+        if (window.riskInvCapas(i).some(c => !['verified', 'cancelled'].includes(c.status))) return { ok: false, msg: 'All actions must be verified or cancelled - يجب التحقق من كل الإجراءات أو إلغاؤها' };
+        if ((st.close || '').trim().length < 5) return { ok: false, msg: 'Closure note is required - ملاحظة الإغلاق مطلوبة' };
     }
+    return { ok: true, msg: '' };
 };
-const _riskShowPrev12 = window.riskOnShow;
-window.riskOnShow = async () => { await _riskShowPrev12(); window.riskRaListen(); };
-const _riskUnlistenPrev12 = window.riskUnlisten;
-window.riskUnlisten = () => { _riskUnlistenPrev12(); ['raUnsubs', 'raUnsubs2'].forEach(k => { (window._risk[k] || []).forEach(u => { try { u(); } catch (e) {} }); window._risk[k] = []; }); };
-
-// ---- المسودة ----
-window.riskRaNewDraft = (s) => ({
-    hazId: s ? s.id : '', hazNo: s ? (s.refNo || '') : '',
-    activity: s ? (s.task || '') : '', location: s ? (s.location || '') : '', workTypeKey: '', persons: '', owner: '', due: '',
-    rows: s ? (s.hazards || []).map(hk => ({ hk, L: 3, S: 3, rL: 3, rS: 3, rM: false, ctrls: [] })) : []
-});
-window.riskRaStart = (s) => {
-    const R = window.riskRaState();
-    R.draft = window.riskRaNewDraft(s); R.view = 'new';
-    window.riskTabSet('ra');
+// بناء التحديث (دالة نقية مطابقة لحقول قاعدة risk_incidents)
+window.riskInvBuild = (i, st, n, now) => {
+    const S = window.RISK_INV_STEPS[n - 1], inv = Object.assign({}, i.inv || {});
+    inv['s' + n] = now;
+    inv['c' + n] = S.items.map(x => ({ id: x[0], s: st.tick[n + x[0]] ? 'ok' : 'na' }));
+    const upd = { inv };
+    if (n === 3) {
+        inv.fb = {}; window.RISK_INV_6M.forEach(m => { const v = (st.fb[m[0]] || '').trim(); if (v) inv.fb[m[0]] = v.slice(0, 300); });
+        Object.assign(upd, { rootCauseCategory: st.cat, whys: st.whys.map(w => (w || '').trim()).filter(Boolean), contributing: (st.contrib || '').trim().slice(0, 500), rootCause: (st.root || '').trim().slice(0, 500) });
+    }
+    if (n === 4) inv.ev = (st.ev || '').trim().slice(0, 600);
+    if (n === 6) { upd.status = 'closed'; upd.closedAt = now; upd.closureNote = (st.close || '').trim().slice(0, 500); }
+    return upd;
 };
-window.riskRaNew = () => { const R = window.riskRaState(); R.draft = window.riskRaNewDraft(null); R.view = 'new'; window.riskRaRender(); };
-window.riskRaPickStep = (id) => {
-    const s = (window._risk.steps || []).find(x => x.id === id);
-    if (!window.riskStepValid(s)) return window.showNotif('Clearance expired - الإذن منتهٍ', 'error');
-    const R = window.riskRaState(); R.draft = window.riskRaNewDraft(s); window.riskRaRender();
-};
-window.riskRaCancel = () => { const R = window.riskRaState(); R.view = 'list'; R.draft = null; R.detailId = null; window.riskRaRender(); };
-window.riskRaF = (k, v) => { window.riskRaState().draft[k] = v; };
-window.riskRaRow = (i, k, v) => {
-    const r = window.riskRaState().draft.rows[i]; r[k] = Number(v);
-    if ((k === 'L' || k === 'S') && !r.rM) { r.rL = r.L; r.rS = r.S; }
-    if (k === 'rL' || k === 'rS') r.rM = true;
-    window.riskRaRender();
-};
-window.riskRaAddCtrl = (i, lv, t) => { window.riskRaState().draft.rows[i].ctrls.push({ lv: lv || 'eng', t: t || '' }); window.riskRaRender(); };
-window.riskRaSug = (i, j) => {
-    const r = window.riskRaState().draft.rows[i], s = (window.RISK_HAZ_CTRL[r.hk] || [])[j]; if (!s) return;
-    window.riskRaAddCtrl(i, s[0], s[1] + ' - ' + s[2]);
-};
-window.riskRaCtrlSet = (i, j, k, v) => { window.riskRaState().draft.rows[i].ctrls[j][k] = v; };
-window.riskRaDelCtrl = (i, j) => { window.riskRaState().draft.rows[i].ctrls.splice(j, 1); window.riskRaRender(); };
-window.riskRaDelRow = (i) => { const d = window.riskRaState().draft; d.rows.splice(i, 1); window.riskRaRender(); };
 
 // ---- العرض ----
-window.riskRaRender = () => {
-    const p = document.getElementById('riskRaPanel'); if (!p) return;
-    window.riskInjectCss(); window.riskInjectCss2();
-    const R = window.riskRaState();
-    if (R.view === 'new' && R.draft) return window.riskRaRenderForm(p);
-    if (R.view === 'detail') return window.riskRaRenderDetail(p);
-    return window.riskRaRenderList(p);
-};
-window.riskRaRenderList = (p) => {
-    const E = window.esc, R = window.riskRaState(), all = window._risk.assessments || [];
-    const fl = [['all', 'All - الكل'], ['pending', 'Pending - بانتظار الاعتماد'], ['approved', 'Approved - معتمد'], ['review_due', 'Review due - المراجعة مستحقة'], ['rejected', 'Rejected - مرفوض']];
-    const list = all.filter(a => R.f === 'all' || window.riskRaStatus(a) === R.f);
-    const stPill = (a) => { const s = window.riskRaStatus(a), m = { pending: ['Pending - بانتظار الاعتماد', '#b45309', '#fff4e5'], approved: ['Approved - معتمد', '#047857', '#e7f6ee'], review_due: ['Review due - المراجعة مستحقة', '#c2410c', '#ffece0'], rejected: ['Rejected - مرفوض', '#b91c1c', '#fdecec'] }[s] || [s, '#475569', '#eef3f8']; return `<span class="rk-pill" style="background:${m[2]};color:${m[1]}">${m[0]}</span>`; };
-    const matrix = (() => {
-        const col = (s) => ({ low: '#bfe6cf', medium: '#fde7b0', high: '#fbc6a3', critical: '#f5a3a3' })[window.riskRaLevel(s)];
-        let h = '<table class="rk-matrix"><tr><th></th>' + [1, 2, 3, 4, 5].map(s => `<th>S${s}</th>`).join('') + '</tr>';
-        for (let l = 5; l >= 1; l--) h += `<tr><th>L${l}</th>` + [1, 2, 3, 4, 5].map(s => `<td style="background:${col(l * s)}">${l * s}</td>`).join('') + '</tr>';
-        return h + '</table>';
-    })();
-    p.innerHTML = `
-        <div class="rk-card">
-            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
-                <div><p class="rk-h1">Step 2 · Risk Assessment - الخطوة 2 · تقييم المخاطر</p>
-                <p class="rk-sub">Score = Likelihood × Severity. The residual risk decides who approves. - الدرجة = الاحتمالية × الشدة، والخطر المتبقي يحدد جهة الاعتماد.</p></div>
-                <button class="rk-btn" onclick="window.riskRaNew()">➕ New assessment - تقييم جديد</button>
-            </div>
-            <div class="rk-chain">${window.RISK_CHAIN.map(s => `<div class="rk-step${s.n === 2 ? ' cur' : (s.n < 2 ? ' done' : '')}"><div class="s0">STEP ${s.n} · الخطوة ${s.n}</div><div class="s1">${E(s.en)}</div><div class="s2">${E(s.ar)}</div></div>`).join('')}</div>
-        </div>
-        <div class="rk-chips">${fl.map(([k, l]) => `<button class="rk-chip${R.f === k ? ' on' : ''}" onclick="window.riskRaState().f='${k}';window.riskRaRender()">${E(l)}</button>`).join('')}</div>
-        <div class="rk-card">${list.length ? list.map(a => `
-            <div class="rk-row">
-                <div style="min-width:0"><p class="rk-en" style="font-size:12.5px">${E(a.refNo || a.id)} · ${E(a.activity || '')}</p>
-                <p class="rk-ar" style="color:#486581">${E(a.location || '')} · ${E(a.requesterName || '')}${a.reviewDue ? ' · Review - مراجعة: ' + new Date(a.reviewDue).toLocaleDateString('ar-SA') : ''}</p></div>
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${window.riskRaPill(a.residualLevel)}${stPill(a)}
-                    <button class="rk-btn2" onclick="window.riskRaState().view='detail';window.riskRaState().detailId='${a.id}';window.riskRaRender()">Open - فتح</button></div>
-            </div>`).join('') : '<p class="rk-sub">No assessments - لا توجد تقييمات</p>'}</div>
-        <div class="rk-card"><p class="rk-h1" style="font-size:13px">Risk matrix - مصفوفة المخاطر</p><div style="overflow-x:auto;margin-top:8px">${matrix}</div>
-            <p class="rk-sub" style="margin-top:8px">1–4 Low - منخفض · 5–9 Medium - متوسط · 10–16 High - مرتفع · 17–25 Critical - حرج</p></div>`;
-};
-
-window.riskRaRenderForm = (p) => {
-    const E = window.esc, R = window.riskRaState(), d = R.draft;
-    if (!d.hazId) {
-        const ok = (window._risk.steps || []).filter(s => s.stepKey === 'hazid' && window.riskStepValid(s));
-        p.innerHTML = `<div class="rk-card"><p class="rk-h1">New assessment - تقييم جديد</p>
-            <p class="rk-sub">Choose a valid Step 1 clearance first. - اختر أولاً إذن الخطوة 1 ساري المفعول.</p>
-            ${ok.length ? ok.map(s => `<div class="rk-row"><div><p class="rk-en" style="font-size:12.5px">${E(s.refNo || s.id)} · ${E(s.location || '')}</p><p class="rk-ar" style="color:#486581">${E(s.task || '')} · ${(s.hazards || []).length} hazards - أخطار</p></div>
-                <button class="rk-btn2" onclick="window.riskRaPickStep('${s.id}')">Use - استخدام</button></div>`).join('')
-                : `<p class="rk-sub" style="margin:10px 0">No valid clearance. Complete Step 1 first. - لا يوجد إذن ساري، أكمل الخطوة 1 أولاً.</p><button class="rk-btn" onclick="window.riskTabSet('haz')">🔎 Go to Step 1 - الذهاب للخطوة 1</button>`}
-            <div style="margin-top:12px"><button class="rk-btn2" onclick="window.riskRaCancel()">← Back - رجوع</button></div></div>`;
-        return;
-    }
-    const lik = (sel, f, i) => `<select class="rk-sel" onchange="window.riskRaRow(${i},'${f}',this.value)">${window.RISK_RA_LIK.map((x, n) => `<option value="${n + 1}"${sel === n + 1 ? ' selected' : ''}>${n + 1} · ${x[0]} - ${x[1]}</option>`).join('')}</select>`;
-    const sev = (sel, f, i) => `<select class="rk-sel" onchange="window.riskRaRow(${i},'${f}',this.value)">${window.RISK_RA_SEV.map((x, n) => `<option value="${n + 1}"${sel === n + 1 ? ' selected' : ''}>${n + 1} · ${x[0]} - ${x[1]}</option>`).join('')}</select>`;
-    const rowsHtml = d.rows.map((r, i) => {
-        const h = window.RISK_HAZ.find(x => x.k === r.hk) || {}, sc = r.L * r.S, rs = r.rL * r.rS;
-        const sugs = (window.RISK_HAZ_CTRL[r.hk] || []).map((s, j) => `<button class="rk-sug" onclick="window.riskRaSug(${i},${j})">+ ${E(s[1])}<br>${E(s[2])}</button>`).join('');
-        const ctrls = r.ctrls.map((c, j) => `<div class="rk-ctrl"><select class="rk-sel" onchange="window.riskRaCtrlSet(${i},${j},'lv',this.value)">${Object.entries(window.RISK_RA_CTRL_LV).map(([k, v]) => `<option value="${k}"${c.lv === k ? ' selected' : ''}>${v[0]} - ${v[1]}</option>`).join('')}</select>
-            <input class="rk-inp" value="${E(c.t)}" oninput="window.riskRaCtrlSet(${i},${j},'t',this.value)" placeholder="Control measure - الضابط"><button class="rk-x" onclick="window.riskRaDelCtrl(${i},${j})">✕</button></div>`).join('');
-        return `<div class="rk-card">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-                <div><p class="rk-en">${h.ic || ''} ${E(h.en || r.hk)}</p><p class="rk-ar">${E(h.ar || '')}</p></div>
-                <button class="rk-x" title="Remove - حذف" onclick="window.riskRaDelRow(${i})">✕</button>
-            </div>
-            <p class="rk-lab" style="margin-top:10px">① Inherent risk (before controls) - الخطر الكامن (قبل الضوابط) ${window.riskRaPill(window.riskRaLevel(sc))} <b>${sc}</b></p>
-            <div class="rk-two"><div><span class="rk-lab">Likelihood - الاحتمالية</span>${lik(r.L, 'L', i)}</div><div><span class="rk-lab">Severity - الشدة</span>${sev(r.S, 'S', i)}</div></div>
-            <p class="rk-lab" style="margin-top:12px">② Controls (hierarchy) - الضوابط (هرم الضوابط)</p>
-            ${ctrls}<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><button class="rk-btn2" onclick="window.riskRaAddCtrl(${i})">+ Add control - إضافة ضابط</button></div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px">${sugs}</div>
-            <p class="rk-lab" style="margin-top:12px">③ Residual risk (after controls) - الخطر المتبقي (بعد الضوابط) ${window.riskRaPill(window.riskRaLevel(rs))} <b>${rs}</b></p>
-            <div class="rk-two"><div><span class="rk-lab">Likelihood - الاحتمالية</span>${lik(r.rL, 'rL', i)}</div><div><span class="rk-lab">Severity - الشدة</span>${sev(r.rS, 'rS', i)}</div></div>
-        </div>`;
+window.riskInvRender = (id) => {
+    const box = document.getElementById('riskInvBox'); if (!box) return;
+    const i = (window._risk.incidents || []).find(x => x.id === id); if (!i) return;
+    const E = window.esc, st = window.riskInvState(i), n = st.step, S = window.RISK_INV_STEPS[n - 1];
+    const cls = 'erg-input lux-field-input text-right w-full mb-2', done = (k) => window.riskInvDone(i, k);
+    const locked = (k) => k > 1 && !done(k - 1);
+    const chips = window.RISK_INV_STEPS.map(s => {
+        const d = done(s.n), l = locked(s.n), cur = s.n === n;
+        return `<button onclick="window.riskInvGo('${id}',${s.n})" style="flex:1;min-width:74px;padding:7px 4px;border-radius:10px;font-size:10px;font-weight:900;border:1px solid ${cur ? '#38bdf8' : 'rgba(255,255,255,0.12)'};background:${d ? 'rgba(16,185,129,0.18)' : (cur ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.04)')};color:${d ? '#6ee7b7' : (l ? '#64748b' : '#e2e8f0')}">${d ? '✓' : (l ? '🔒' : s.n)}<br>${E(s.t[0].split(' ').slice(0, 2).join(' '))}</button>`;
     }).join('');
-    const res = d.rows.length ? Math.max(...d.rows.map(r => r.rL * r.rS)) : 0, resLv = res ? window.riskRaLevel(res) : 'low';
-    const c = window.riskCtx();
-    const self = resLv === 'low' || (resLv === 'medium' && (c.role === 'leader' || c.role === 'owner')) || (resLv === 'high' && c.role === 'owner');
-    const who = { low: 'Auto - تلقائي', medium: 'Team leader - قائد الفريق', high: 'Company owner - مالك الشركة', critical: 'General manager - المدير العام' }[resLv];
-    const wt = (window.RISK_WORK_TYPES || []).map(t => `<option value="${t.key}"${d.workTypeKey === t.key ? ' selected' : ''}>${E(t.label)}</option>`).join('');
+    const items = S.items.map(x => `<label style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);cursor:pointer">
+        <input type="checkbox" ${st.tick[n + x[0]] ? 'checked' : ''} ${done(n) ? 'disabled' : ''} onchange="window.riskInvTick('${id}',${n},'${x[0]}')" style="margin-top:3px">
+        <span><span class="text-white text-xs font-bold" style="display:block;direction:ltr;text-align:left">${E(x[1])}${x[3] === 'r' ? ' <b style="color:#fb7185">*</b>' : ''}</span><span class="text-sky-300 text-[11px] font-bold">${E(x[2])}</span></span></label>`).join('');
+    let extra = '';
+    if (n === 3) {
+        extra = `<p class="text-sky-300 text-xs font-black mt-3 mb-2">Fishbone (6M) - مخطط عظمة السمكة</p>
+            ${window.RISK_INV_6M.map(m => `<input class="${cls}" placeholder="${E(m[1])} - ${E(m[2])}" value="${E(st.fb[m[0]] || '')}" oninput="window.riskInvSet('fb','${m[0]}',this.value)">`).join('')}
+            <p class="text-sky-300 text-xs font-black mt-2 mb-2">5 Whys - لماذا الخمسة</p>
+            ${[0, 1, 2, 3, 4].map(k => `<input class="${cls}" placeholder="Why ${k + 1}? - لماذا ${k + 1}؟" value="${E(st.whys[k] || '')}" oninput="window.riskInvSet('why',${k},this.value)">`).join('')}
+            <select class="${cls}" onchange="window.riskInvSet('cat','',this.value)"><option value="">— Root cause category - فئة السبب الجذري —</option>${Object.keys(window.RISK_RCA_CATS).map(k => `<option value="${k}"${st.cat === k ? ' selected' : ''}>${E(window.RISK_RCA_CATS[k])}</option>`).join('')}</select>
+            <textarea rows="2" class="${cls}" placeholder="Contributing factors - العوامل المساهمة" oninput="window.riskInvSet('contrib','',this.value)">${E(st.contrib)}</textarea>
+            <textarea rows="2" class="${cls}" placeholder="Root cause summary * - ملخص السبب الجذري *" oninput="window.riskInvSet('root','',this.value)">${E(st.root)}</textarea>`;
+    }
+    if (n === 4) extra = `<textarea rows="3" class="${cls}" style="margin-top:8px" placeholder="What failed? procedures / training / equipment / management * - ما الذي أخفق؟ *" oninput="window.riskInvSet('ev','',this.value)">${E(st.ev)}</textarea>`;
+    if (n === 5) {
+        const caps = window.riskInvCapas(i);
+        extra = `<p class="text-sky-300 text-xs font-black mt-3 mb-2">Linked actions (CAPA) - الإجراءات المرتبطة (${caps.length})</p>
+            ${caps.map(c => { const m = window.RISK_CAPA_STATUS[c.status] || window.RISK_CAPA_STATUS.open; return `<p class="text-xs font-bold" style="color:${m.color}">● ${E(c.capaNo || '')} · ${E(c.title || '')} · ${E(m.label)}</p>`; }).join('') || '<p class="text-slate-400 text-xs">None yet - لا توجد بعد</p>'}
+            <button onclick="window.riskCapaNew('incident','${id}','${E(i.incNo)}','${i.leaderId}')" class="w-full mt-2 py-2.5 rounded-xl font-black text-xs text-black" style="background:linear-gradient(135deg,#f97316,#fbbf24);">➕ Create corrective action - إنشاء إجراء تصحيحي</button>
+            <button onclick="window.riskInvRender('${id}')" class="w-full mt-2 py-2 rounded-xl font-black text-[11px] text-slate-300" style="background:rgba(255,255,255,0.06)">↻ Refresh - تحديث</button>`;
+    }
+    if (n === 6) {
+        const caps = window.riskInvCapas(i), open = caps.filter(c => !['verified', 'cancelled'].includes(c.status)).length;
+        extra = `<p class="text-xs font-bold mt-3 ${open ? 'text-amber-300' : 'text-emerald-300'}">${open ? open + ' action(s) still open - إجراءات ما زالت مفتوحة' : 'All actions verified - كل الإجراءات تم التحقق منها'}</p>
+            <textarea rows="2" class="${cls}" style="margin-top:6px" placeholder="Closure note * - ملاحظة الإغلاق *" oninput="window.riskInvSet('close','',this.value)">${E(st.close)}</textarea>
+            <button onclick="window.riskInvRender('${id}')" class="w-full mb-1 py-2 rounded-xl font-black text-[11px] text-slate-300" style="background:rgba(255,255,255,0.06)">↻ Refresh - تحديث</button>`;
+    }
+    const chk = window.riskInvCheck(i, st, n), isDone = done(n);
+    box.innerHTML = `<div class="rounded-xl p-3 mt-3" style="background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.3);">
+        <p class="text-sky-300 text-xs font-black mb-2">🔎 Investigation - التحقيق · ${window.RISK_INV_STEPS.filter(s => done(s.n)).length}/6</p>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">${chips}</div>
+        <p class="text-white text-sm font-black" style="direction:ltr;text-align:left">Step ${n} · ${E(S.t[0])}</p><p class="text-sky-300 text-xs font-black">الخطوة ${n} · ${E(S.t[1])}</p>
+        <p class="text-slate-400 text-[11px] font-bold mt-1" style="direction:ltr;text-align:left">${E(S.d[0])}</p><p class="text-slate-400 text-[11px] font-bold">${E(S.d[1])}</p>
+        <p class="text-amber-300 text-[11px] font-black mt-1">→ ${E(S.g[0])} - ${E(S.g[1])}</p>
+        <div style="margin-top:8px">${items}</div>${extra}
+        <p class="text-[11px] font-bold mt-2 ${chk.ok || isDone ? 'text-emerald-300' : 'text-rose-300'}">${isDone ? '✓ Step completed - اكتملت الخطوة' : (chk.ok ? 'Ready - جاهزة للإتمام' : E(chk.msg))}</p>
+        ${isDone ? '' : `<button ${chk.ok ? '' : 'disabled'} onclick="window.riskInvComplete('${id}',${n})" class="w-full mt-2 py-3 rounded-xl font-black text-sm text-black" style="background:${chk.ok ? 'linear-gradient(135deg,#10b981,#34d399)' : '#475569'};opacity:${chk.ok ? 1 : 0.6}">${n === 6 ? '✅ Close incident - إغلاق الحادث' : '🔓 Complete Step ' + n + ' - إتمام الخطوة ' + n}</button>`}</div>`;
+};
+window.riskInvGo = (id, n) => {
+    const i = (window._risk.incidents || []).find(x => x.id === id); if (!i) return;
+    if (n > 1 && !window.riskInvDone(i, n - 1)) return window.showNotif('Complete the previous step first - أكمل الخطوة السابقة أولاً', 'error');
+    window.riskInvState(i).step = n; window.riskInvRender(id);
+};
+window.riskInvTick = (id, n, k) => { const i = (window._risk.incidents || []).find(x => x.id === id), st = window.riskInvState(i); st.tick[n + k] = !st.tick[n + k]; window.riskInvRender(id); };
+window.riskInvSet = (f, k, v) => {
+    const U = window._risk.invUI; if (!U) return;
+    if (f === 'fb') U.fb[k] = v; else if (f === 'why') U.whys[k] = v; else U[f] = v;
+};
+window.riskInvComplete = async (id, n) => {
+    const i = (window._risk.incidents || []).find(x => x.id === id);
+    if (!window.riskIncCanReview(i)) return window.showNotif('You are not authorised - لا تملك الصلاحية', 'error');
+    const st = window.riskInvState(i), chk = window.riskInvCheck(i, st, n);
+    if (!chk.ok) return window.showNotif(chk.msg, 'error');
+    try {
+        await updateDoc(window.riskIncRef(id), window.riskInvBuild(i, st, n, Date.now()));
+        window.logActivity?.('risk_inv', 'تحقيق حادث: الخطوة ' + n + ' ' + (i.incNo || ''));
+        window.showNotif(n === 6 ? '✅ Incident closed - أُغلق الحادث' : '🔓 Step ' + n + ' completed - اكتملت الخطوة ' + n, 'success');
+        window._risk.invUI = null;
+        if (n === 6) return window.riskIncCloseDetail();
+        setTimeout(() => window.riskIncOpen(id), 400);
+    } catch (e) { console.error(e); window.showNotif('Could not save, check permissions - تعذر الحفظ، تحقق من الصلاحيات', 'error'); }
+};
+// التركيب: نستبدل نموذج التحقيق القديم الموحَّد بالمعالج ذي الخطوات
+const _riskIncOpenPrev17 = window.riskIncOpen;
+window.riskIncOpen = (id) => {
+    _riskIncOpenPrev17(id);
+    const i = (window._risk.incidents || []).find(x => x.id === id); if (!i) return;
+    const old = document.getElementById('riskInv_cat');
+    if (old) { const c = old.closest('[style*="rgba(56,189,248,0.07)"]'); if (c) { c.outerHTML = '<div id="riskInvBox"></div>'; window.riskInvRender(id); } }
+    else if (i.inv && Object.keys(i.inv).length) {
+        const done = window.RISK_INV_STEPS.filter(s => window.riskInvDone(i, s.n));
+        document.getElementById('riskIncDetailBody')?.insertAdjacentHTML('beforeend', `<div class="rounded-xl p-3 mt-3" style="background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.3);"><p class="text-emerald-300 text-xs font-black mb-1">Investigation record - سجل التحقيق (${done.length}/6)</p>${done.map(s => `<p class="text-slate-300 text-[11px] font-bold">✓ ${window.esc(s.t[0])} - ${window.esc(s.t[1])} · ${new Date(i.inv['s' + s.n]).toLocaleDateString('ar-SA')}</p>`).join('')}</div>`);
+    }
+};
+
+
+
+// ===== تبويب «مسار الجودة» (صورة 4): 11 مساراً تدريبياً بتقدم لكل مستخدم =====
+// الموضوع: [English، العربية]
+window.RISK_QP = [
+    { n: 1, ic: '📋', c: '#dc2626', t: ['QMS & ISO Standards', 'أنظمة الجودة ومعايير الأيزو'], i: [
+        ['ISO 9001:2015 (QMS)', 'نظام إدارة الجودة ISO 9001:2015'], ['Internal Auditor Training', 'تدريب المدقق الداخلي'],
+        ['ISO 14001, ISO 45001', 'معياران ISO 14001 و ISO 45001'], ['IATF 16949 (Automotive)', 'IATF 16949 (قطاع السيارات)'],
+        ['Understanding of other relevant standards', 'فهم المعايير الأخرى ذات الصلة']] },
+    { n: 2, ic: '🧰', c: '#2563eb', t: ['Core Quality Tools', 'أدوات الجودة الأساسية'], i: [
+        ['7 QC Tools', 'أدوات الجودة السبعة'], ['Advanced QC Tools (30+ tools)', 'أدوات الجودة المتقدمة (أكثر من 30 أداة)'],
+        ['Problem Solving Techniques (5 Why, Fishbone, 8D)', 'تقنيات حل المشكلات (5 لماذا، عظمة السمكة، 8D)'], ['Data Analysis & Interpretation', 'تحليل البيانات وتفسيرها']] },
+    { n: 3, ic: '📈', c: '#16a34a', t: ['Statistical Tools', 'الأدوات الإحصائية'], i: [
+        ['SPC (Control Charts)', 'الرقابة الإحصائية على العمليات (مخططات المراقبة)'], ['Process Capability (Cp, Cpk, Pp, Ppk)', 'قدرة العملية (Cp, Cpk, Pp, Ppk)'],
+        ['Hypothesis Testing', 'اختبار الفرضيات'], ['Correlation & Regression', 'الارتباط والانحدار'], ['Minitab / Excel for Quality', 'مينيتاب / إكسل للجودة']] },
+    { n: 4, ic: '🗂️', c: '#ea580c', t: ['Quality Planning', 'التخطيط للجودة'], i: [
+        ['APQP (Advanced Product Quality Planning)', 'التخطيط المتقدم لجودة المنتج (APQP)'], ['FMEA (AIAG-VDA)', 'تحليل أنماط الفشل وتأثيراتها (FMEA)'],
+        ['Control Plan', 'خطة المراقبة'], ['MSA (Measurement System Analysis)', 'تحليل نظام القياس (MSA)'], ['PPAP (Production Part Approval Process)', 'عملية اعتماد أجزاء الإنتاج (PPAP)']] },
+    { n: 5, ic: '♻️', c: '#7c3aed', t: ['Lean & Six Sigma', 'لين وسيكس سيجما'], i: [
+        ['Lean Manufacturing Fundamentals', 'أساسيات التصنيع الرشيق'], ['Kaizen & 5S', 'كايزن و5S'],
+        ['Six Sigma (Yellow, Green & Black Belt)', 'سيكس سيجما (الحزام الأصفر والأخضر والأسود)'], ['DMAIC Methodology', 'منهجية DMAIC'], ['Lean Six Sigma Projects', 'مشاريع لين سيكس سيجما']] },
+    { n: 6, ic: '🔬', c: '#0d9488', t: ['Inspection & Testing', 'الفحص والاختبار'], i: [
+        ['Inspection Techniques', 'تقنيات الفحص'], ['GD&T (Geometric Dimensioning & Tolerancing)', 'الأبعاد والتفاوتات الهندسية (GD&T)'],
+        ['Metrology & Calibration', 'علم القياس والمعايرة'], ['Material Testing (Mechanical, Chemical, Dimensional)', 'اختبار المواد (ميكانيكي، كيميائي، أبعادي)']] },
+    { n: 7, ic: '🔄', c: '#f97316', t: ['Quality Management Methods', 'أساليب إدارة الجودة'], i: [
+        ['PDCA / PDSA', 'دورة PDCA / PDSA'], ['8D Problem Solving', 'حل المشكلات بطريقة 8D'], ['Risk Management', 'إدارة المخاطر'],
+        ['Change Management', 'إدارة التغيير'], ['Root Cause Analysis (RCA)', 'تحليل السبب الجذري (RCA)']] },
+    { n: 8, ic: '🕵️', c: '#4f46e5', t: ['Audit Skills', 'مهارات التدقيق'], i: [
+        ['Internal Auditor (ISO 9001)', 'المدقق الداخلي (ISO 9001)'], ['Process Audit (VDA 6.3)', 'تدقيق العمليات (VDA 6.3)'], ['Supplier Audit', 'تدقيق الموردين'],
+        ['Layered Process Audit', 'التدقيق الطبقي للعمليات'], ['Audit Planning, Execution and Reporting', 'تخطيط التدقيق وتنفيذه وإعداد التقارير']] },
+    { n: 9, ic: '🤝', c: '#0284c7', t: ['Supplier & Customer Quality', 'جودة الموردين والعملاء'], i: [
+        ['Supplier Quality Management', 'إدارة جودة الموردين'], ['Incoming Quality Control (IQC)', 'مراقبة جودة المواد الواردة (IQC)'],
+        ['Customer Requirement Understanding', 'فهم متطلبات العملاء'], ['Managing Customer Complaints & CAPA', 'إدارة شكاوى العملاء والإجراءات التصحيحية (CAPA)']] },
+    { n: 10, ic: '🎯', c: '#db2777', t: ['Advanced & Specialized Topics', 'مواضيع متقدمة ومتخصصة'], i: [
+        ['DOE (Design of Experiments)', 'تصميم التجارب (DOE)'], ['QFD (Quality Function Deployment)', 'نشر وظيفة الجودة (QFD)'],
+        ['Reliability & Maintainability', 'الاعتمادية وقابلية الصيانة'], ['Cost of Quality (COQ)', 'كلفة الجودة (COQ)'], ['Industry-specific training (e.g. Automotive, Pharma)', 'تدريب خاص بالصناعة (مثل السيارات والأدوية)']] },
+    { n: 11, ic: '💬', c: '#be123c', t: ['Soft Skills for Quality Professionals', 'المهارات الشخصية لمتخصصي الجودة'], i: [
+        ['Effective Communication', 'التواصل الفعال'], ['Team Leadership', 'قيادة الفريق'], ['Stakeholder Management', 'إدارة أصحاب المصلحة'], ['Presentation & Reporting Skills', 'مهارات العرض وإعداد التقارير']] }
+];
+// المسار المقترح بالترتيب: [English، العربية، الأقسام التي يغطيها]
+window.RISK_QP_PATH = [
+    ['Basic QMS & QC Tools', 'أساسيات نظام الجودة وأدوات الجودة', [1, 2]], ['SPC & MSA', 'SPC و MSA', [3]], ['APQP, FMEA & Control Plan', 'APQP و FMEA وخطة المراقبة', [4]],
+    ['Internal Auditor & Audit Skills', 'المدقق الداخلي ومهارات التدقيق', [8]], ['Lean & Six Sigma', 'لين وسيكس سيجما', [5]], ['Advanced Topics & Industry Specific', 'مواضيع متقدمة وخاصة بالصناعة', [10]]
+];
+window.RISK_QP_BENEFITS = [
+    ['Strong foundation in Quality', 'أساس قوي في الجودة'], ['Problem-solving expertise', 'خبرة في حل المشكلات'], ['Better career opportunities', 'فرص مهنية أفضل'],
+    ['Ability to handle real industry challenges', 'القدرة على التعامل مع تحديات الصناعة الحقيقية'], ['Become a well-rounded Quality Expert', 'أن تصبح خبير جودة متكاملاً']
+];
+window.riskQPIds = () => window.RISK_QP.reduce((a, m) => a.concat(m.i.map((x, k) => m.n + '.' + k)), []);
+window.riskQPCalc = (done) => {
+    const mods = window.RISK_QP.map(m => { const total = m.i.length, d = m.i.filter((x, k) => done[m.n + '.' + k]).length; return { n: m.n, total, done: d, full: d === total }; });
+    const total = mods.reduce((a, m) => a + m.total, 0), d = mods.reduce((a, m) => a + m.done, 0);
+    return { mods, total, done: d, pct: total ? Math.round(d / total * 100) : 0 };
+};
+// ---- التحميل والحفظ (user_prefs/{الحساب}: حقل qpath، مسموح بالقواعد الحالية) ----
+window.riskQPLoad = async () => {
+    const Q = window._risk.qp = window._risk.qp || { done: {}, loaded: false };
+    if (Q.loading || Q.loaded) return; Q.loading = true;
+    try {
+        const s = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_prefs', window.activeKey));
+        (s.exists() && Array.isArray(s.data().qpath) ? s.data().qpath : []).forEach(id => { Q.done[id] = true; });
+    } catch (e) { console.warn('qpath load', e); }
+    Q.loaded = true; Q.loading = false;
+    if (window._risk.tab === 'qpath') window.riskQPathRender();
+};
+window.riskQPSave = () => {
+    clearTimeout(window._risk._qpTimer);
+    window._risk._qpTimer = setTimeout(async () => {
+        const Q = window._risk.qp, ids = Object.keys(Q.done).filter(k => Q.done[k]);
+        try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_prefs', window.activeKey), { qpath: ids }, { merge: true }); }
+        catch (e) { console.warn('qpath save', e); window.showNotif('Could not save progress - تعذر حفظ التقدم', 'error'); }
+    }, 700);
+};
+window.riskQPToggle = (id) => {
+    const Q = window._risk.qp = window._risk.qp || { done: {}, loaded: true };
+    Q.done[id] = !Q.done[id]; window.riskQPathRender(); window.riskQPSave();
+};
+// ---- العرض ----
+window.riskInjectCss4 = () => {
+    if (document.getElementById('rkExtraCss4')) return;
+    const st = document.createElement('style'); st.id = 'rkExtraCss4';
+    st.textContent = `
+#winRiskPermits .rk-qh{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px 12px 0 0;color:#fff}
+#winRiskPermits .rk-qn{width:30px;height:30px;border-radius:50%;background:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#winRiskPermits .rk-qb{background:#fff;border:1px solid #dbe5ee;border-top:0;border-radius:0 0 12px 12px;padding:6px 12px 10px}
+#winRiskPermits .rk-qt{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid #eef3f8;cursor:pointer}
+#winRiskPermits .rk-qt:last-child{border-bottom:0}
+#winRiskPermits .rk-qt input{margin-top:3px;flex-shrink:0}
+#winRiskPermits .rk-prog{height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden}
+#winRiskPermits .rk-prog>i{display:block;height:100%;background:linear-gradient(90deg,#1f76bd,#22c55e)}`;
+    document.head.appendChild(st);
+};
+window.riskQPathRender = () => {
+    const p = document.getElementById('riskQPathPanel'); if (!p) return;
+    if (window.riskInjectCss) window.riskInjectCss(); window.riskInjectCss4();
+    const Q = window._risk.qp = window._risk.qp || { done: {}, loaded: false };
+    if (!Q.loaded) window.riskQPLoad();
+    const E = window.esc, C = window.riskQPCalc(Q.done), byN = {}; C.mods.forEach(m => { byN[m.n] = m; });
+    const nextIdx = window.RISK_QP_PATH.findIndex(s => !s[2].every(n => byN[n].full));
+    const path = window.RISK_QP_PATH.map((s, k) => { const full = s[2].every(n => byN[n].full), cur = k === nextIdx;
+        return `<div class="rk-step${cur ? ' cur' : (full ? ' done' : '')}"><div class="s0">${full ? '✓ ' : ''}STEP ${k + 1} · الخطوة ${k + 1}</div><div class="s1">${E(s[0])}</div><div class="s2">${E(s[1])}</div></div>`; }).join('');
+    const cards = window.RISK_QP.map(m => `<div><div class="rk-qh" style="background:${m.c}"><span class="rk-qn" style="color:${m.c}">${m.n}</span>
+        <div style="flex:1;min-width:0"><div style="direction:ltr;text-align:left;font-weight:900;font-size:13px">${m.ic} ${E(m.t[0])}</div><div style="font-weight:800;font-size:12px;opacity:.95">${E(m.t[1])}</div></div>
+        <span style="font-size:11px;font-weight:900">${byN[m.n].done}/${byN[m.n].total}</span></div>
+        <div class="rk-qb">${m.i.map((x, k) => `<label class="rk-qt"><input type="checkbox" ${Q.done[m.n + '.' + k] ? 'checked' : ''} onchange="window.riskQPToggle('${m.n}.${k}')">
+            <span style="flex:1"><span class="rk-en" style="font-size:12px;font-weight:800;display:block">${E(x[0])}</span><span class="rk-ar" style="font-size:11.5px;font-weight:700">${E(x[1])}</span></span></label>`).join('')}</div></div>`).join('');
     p.innerHTML = `
-        <div class="rk-card"><p class="rk-h1">New assessment - تقييم جديد · ${E(d.hazNo)}</p>
-            <div class="rk-two" style="margin-top:10px">
-                <div><span class="rk-lab">Activity - النشاط *</span><input class="rk-inp" value="${E(d.activity)}" oninput="window.riskRaF('activity',this.value)"></div>
-                <div><span class="rk-lab">Location - الموقع *</span><input class="rk-inp" value="${E(d.location)}" oninput="window.riskRaF('location',this.value)"></div>
-                <div><span class="rk-lab">Work type - نوع العمل</span><select class="rk-sel" style="width:100%" onchange="window.riskRaF('workTypeKey',this.value)"><option value="">—</option>${wt}</select></div>
-                <div><span class="rk-lab">Persons exposed - المعرَّضون</span><input class="rk-inp" value="${E(d.persons)}" oninput="window.riskRaF('persons',this.value)"></div>
-                <div><span class="rk-lab">Responsible - المسؤول</span><input class="rk-inp" value="${E(d.owner)}" oninput="window.riskRaF('owner',this.value)"></div>
-                <div><span class="rk-lab">Due date - موعد التنفيذ</span><input class="rk-inp" type="date" value="${E(d.due)}" oninput="window.riskRaF('due',this.value)"></div>
-            </div></div>
-        ${rowsHtml || '<div class="rk-card"><p class="rk-sub">No hazards - لا توجد أخطار</p></div>'}
-        <div class="rk-bar">
-            <div><p class="rk-en" style="font-size:13px">Overall residual risk: ${window.RISK_RA_LV[resLv].en} (${res})</p>
-            <p class="rk-ar" style="color:#486581">الخطر المتبقي الإجمالي: ${window.RISK_RA_LV[resLv].ar} · ${self ? 'Self-approval - اعتماد ذاتي' : 'Approval by - الاعتماد من: ' + who}</p></div>
-            <div style="display:flex;gap:8px"><button class="rk-btn2" onclick="window.riskRaCancel()">Cancel - إلغاء</button>
-            <button class="rk-btn" onclick="window.riskRaSubmit()">${self ? '✅ Approve & issue - اعتماد وإصدار' : '📨 Submit for approval - إرسال للاعتماد'}</button></div>
-        </div>`;
+        <div class="rk-card"><p class="rk-h1">Quality Path - مسار الجودة</p>
+            <p class="rk-sub">Trainings required to become a Quality Expert - التدريبات المطلوبة لتصبح خبيراً في الجودة</p>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><div class="rk-prog" style="flex:1"><i style="width:${C.pct}%"></i></div><b style="font-size:12px;color:#0b2540">${C.done}/${C.total} · ${C.pct}%</b></div>
+            <p class="rk-sub" style="margin-top:6px">Invest in your skills, build your future in quality - استثمر في مهاراتك وابنِ مستقبلك في الجودة</p></div>
+        <div class="rk-card"><p class="rk-h1" style="font-size:14px">Learning path (recommended order) - المسار التدريبي (الترتيب المقترح)</p><div class="rk-chain">${path}</div></div>
+        <div class="rk-grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr));align-items:start">${cards}</div>
+        <div class="rk-card" style="margin-top:14px"><p class="rk-h1" style="font-size:14px">Key benefits - أهم الفوائد</p>
+            ${window.RISK_QP_BENEFITS.map(b => `<div class="rk-row"><p class="rk-en" style="font-size:12.5px">✔ ${E(b[0])}</p><p class="rk-ar" style="font-size:12.5px">${E(b[1])}</p></div>`).join('')}</div>`;
+};
+window.RISK_SIDE_ICONS.qpath = '🏅';
+(() => {
+    if (window.RISK_TABS.some(t => t.k === 'qpath')) return;
+    const my = window.RISK_TABS.findIndex(t => t.k === 'myrec'), pos = my >= 0 ? my : window.RISK_TABS.length;
+    window.RISK_TABS.splice(pos, 0, { k: 'qpath', label: 'Quality Path - مسار الجودة', panel: 'riskQPathPanel', render: 'riskQPathRender' });
+})();
+
+// ===== مراجعة الثنائية اللغة: ترجمة كل نافذة منبثقة للمخاطر (لا النوافذ السبع الأولى فقط) =====
+Object.assign(window.RISK_TR, {
+    'المراجِع': 'Reviewer - المراجِع', 'توقيع المدقق': 'Auditor signature - توقيع المدقق',
+    'توقيع ممثل المقاول': 'Contractor representative signature - توقيع ممثل المقاول', 'مراجعة الإدارة': 'Management review - مراجعة الإدارة',
+    'مسؤول السلامة': 'Safety officer - مسؤول السلامة', 'مقدّم البلاغ': 'Reporter - مقدّم البلاغ'
+});
+(() => {
+    if (window._riskTrBodyObs || typeof window.riskTrNode !== 'function') return;
+    const skip = '.rk-ar,.rk-dar,.s2,.rk-lb small';
+    const inRisk = (n) => { const e = n.nodeType === 1 ? n : n.parentElement; return !!(e && e.closest && e.closest('#winRiskPermits,[id^="risk"]') && !e.closest(skip)); };
+    window._riskTrBodyObs = new MutationObserver(ms => ms.forEach(m => { m.addedNodes.forEach(n => { if (inRisk(n)) window.riskTrNode(n); }); }));
+    window._riskTrBodyObs.observe(document.body, { childList: true, subtree: true });
+})();
+// أداة تشخيص: شغّلها من الكونسول وفي أي شاشة مفتوحة لتعرف النصوص العربية التي بلا نظير إنجليزي بجانبها (وأرسلها لي لأضيفها)
+window.riskTrAudit = () => {
+    const out = new Set(), has = (t) => /[\u0600-\u06FF]/.test(t) && !/[A-Za-z]/.test(t) && t.length >= 2;
+    const pureEn = (x) => !!x && /[A-Za-z]{3,}/.test(x.textContent || '') && !/[\u0600-\u06FF]/.test(x.textContent || '');
+    const paired = (e) => Array.from(e.children).some(pureEn) || pureEn(e.nextElementSibling) || pureEn(e.previousElementSibling);
+    document.querySelectorAll('#winRiskPermits,[id^="risk"]').forEach(root => {
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) { const t = n.nodeValue.trim(), pe = n.parentElement; if (has(t) && pe && !/^(SCRIPT|STYLE)$/.test(pe.nodeName) && !paired(pe)) out.add(t); }
+        root.querySelectorAll('[placeholder],[title]').forEach(e => ['placeholder', 'title'].forEach(a => { const t = (e.getAttribute(a) || '').trim(); if (has(t)) out.add(t); }));
+    });
+    const list = [...out].sort(); console.log('Arabic-only texts: ' + list.length); console.log(JSON.stringify(list, null, 1)); return list;
 };
 
-// ---- الحفظ ----
-window.riskRaSubmit = async () => {
-    const R = window.riskRaState(), d = R.draft, c = window.riskCtx();
-    if (!d) return;
-    if (c.role === 'master') return window.showNotif('Assessments are created by field accounts - يُنشئ التقييم حساب ميداني', 'error');
-    const step = (window._risk.steps || []).find(s => s.id === d.hazId);
-    if (!window.riskStepValid(step)) return window.showNotif('Step 1 clearance is not valid - إذن الخطوة 1 غير ساري', 'error');
-    if (d.activity.trim().length < 2 || d.location.trim().length < 2) return window.showNotif('Activity and location are required - النشاط والموقع مطلوبان', 'error');
-    if (!d.rows.length) return window.showNotif('Add at least one hazard - أضف خطراً واحداً على الأقل', 'error');
-    for (const r of d.rows) {
-        const sc = r.L * r.S, rs = r.rL * r.rS, h = window.RISK_HAZ.find(x => x.k === r.hk) || {};
-        if (rs > sc) return window.showNotif('Residual risk cannot exceed inherent risk - الخطر المتبقي لا يتجاوز الكامن: ' + (h.ar || r.hk), 'error');
-        if (sc >= 5 && !r.ctrls.some(x => String(x.t).trim().length >= 3)) return window.showNotif('Add at least one control - أضف ضابطاً واحداً على الأقل: ' + (h.ar || r.hk), 'error');
-        if (r.ctrls.some(x => String(x.t).trim().length < 3)) return window.showNotif('Complete or remove empty controls - أكمل الضوابط الفارغة أو احذفها', 'error');
-    }
-    const data = window.riskRaBuild(d, c, Date.now());
-    try {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'risk_assessments', 'RA-' + data.createdAt), data);
-        window.logActivity?.('risk_ra', 'تقييم مخاطر ' + data.refNo);
-        window.showNotif((data.status === 'approved' ? '✅ Assessment approved - اعتُمد التقييم ' : '📨 Sent for approval - أُرسل للاعتماد ') + data.refNo, 'success');
-        R.view = 'list'; R.draft = null; window.riskRaRender();
-    } catch (e) {
-        console.warn('riskRaSubmit', e);
-        window.showNotif('❌ Could not save (check rules) - تعذر الحفظ، راجع القواعد', 'error');
-    }
-};
-
-// ---- التفاصيل والاعتماد ----
-window.riskRaRenderDetail = (p) => {
-    const E = window.esc, R = window.riskRaState(), a = (window._risk.assessments || []).find(x => x.id === R.detailId);
-    if (!a) { R.view = 'list'; return window.riskRaRenderList(p); }
-    const st = window.riskRaStatus(a), canAct = window.riskCanApprove(a);
-    const rows = (a.rows || []).map(r => `<tr><td><div class="rk-en" style="font-size:12px">${E(r.hz || r.hk)}</div><div class="rk-ar" style="font-size:11.5px">${E(r.hzAr || '')}</div></td>
-        <td>${window.riskRaPill(r.level)} ${r.score}</td>
-        <td>${(r.ctrls || []).map(x => `<div style="margin-bottom:3px"><b>${E((window.RISK_RA_CTRL_LV[x.lv] || [x.lv])[0])}</b>: ${E(x.t)}</div>`).join('') || '—'}</td>
-        <td>${window.riskRaPill(r.rLevel)} ${r.rScore}</td></tr>`).join('');
-    p.innerHTML = `
-        <div class="rk-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-            <div><p class="rk-h1">${E(a.refNo || a.id)} · ${E(a.activity || '')}</p><p class="rk-sub">${E(a.location || '')} · ${E(a.requesterName || '')} · Hazard clearance - إذن الأخطار: ${E(a.hazNo || '—')}</p></div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${window.riskRaPill(a.residualLevel)}<span class="rk-pill" style="background:#eef3f8;color:#334e68">${E(st)}</span></div></div>
-            ${a.persons ? `<p class="rk-sub">Persons - المعرَّضون: ${E(a.persons)}</p>` : ''}${a.owner ? `<p class="rk-sub">Responsible - المسؤول: ${E(a.owner)}${a.due ? ' · ' + E(a.due) : ''}</p>` : ''}
-            ${a.reviewDue ? `<p class="rk-sub">Review due - المراجعة: ${new Date(a.reviewDue).toLocaleDateString('ar-SA')} · Approved by - اعتمده: ${E(a.approvedBy || '')}</p>` : ''}
-            ${a.rejectReason ? `<p class="rk-sub" style="color:#b91c1c">Rejected - مرفوض: ${E(a.rejectReason)}</p>` : ''}</div>
-        <div class="rk-card" style="overflow-x:auto"><table class="rk-tbl"><tr><th>Hazard - الخطر</th><th>Inherent - الكامن</th><th>Controls - الضوابط</th><th>Residual - المتبقي</th></tr>${rows}</table></div>
-        <div class="rk-bar"><button class="rk-btn2" onclick="window.riskRaCancel()">← Back - رجوع</button>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-            ${canAct ? `<input id="riskRaRejectReason" class="rk-inp" style="width:200px" placeholder="Reject reason - سبب الرفض"><button class="rk-btn2" style="color:#b91c1c" onclick="window.riskRaReject('${a.id}')">Reject - رفض</button><button class="rk-btn" onclick="window.riskRaApprove('${a.id}')">✅ Approve - اعتماد</button>` : ''}
-            ${st === 'approved' ? `<button class="rk-btn" onclick="window.riskRaUse('${a.id}')">Step 6 · Permit to work → تصريح العمل</button>` : ''}
-            </div></div>`;
-};
-window.riskRaApprove = async (id) => {
-    const a = (window._risk.assessments || []).find(x => x.id === id);
-    if (!window.riskCanApprove(a)) return window.showNotif('Not authorised - لا تملك صلاحية الاعتماد', 'error');
-    const c = window.riskCtx(), now = Date.now();
-    try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'risk_assessments', id), {
-            status: 'approved', approvedAt: now, approvedBy: c.name, approvedByRole: c.role,
-            reviewDue: now + window.RISK_RA_REVIEW_DAYS[a.residualLevel] * 86400000
-        });
-        window.showNotif('✅ Approved - تم الاعتماد ' + (a.refNo || ''), 'success');
-        window.riskRaCancel();
-    } catch (e) { console.warn('riskRaApprove', e); window.showNotif('❌ Could not approve - تعذر الاعتماد', 'error'); }
-};
-window.riskRaReject = async (id) => {
-    const a = (window._risk.assessments || []).find(x => x.id === id);
-    if (!window.riskCanApprove(a)) return window.showNotif('Not authorised - لا تملك صلاحية الرفض', 'error');
-    const reason = (document.getElementById('riskRaRejectReason')?.value || '').trim();
-    if (reason.length < 3) return window.showNotif('Reject reason required - سبب الرفض مطلوب', 'error');
-    const c = window.riskCtx();
-    try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'risk_assessments', id), {
-            status: 'rejected', rejectReason: reason, rejectedAt: Date.now(), approvedBy: c.name, approvedByRole: c.role
-        });
-        window.showNotif('Rejected - تم الرفض', 'success');
-        window.riskRaCancel();
-    } catch (e) { console.warn('riskRaReject', e); window.showNotif('❌ Could not reject - تعذر الرفض', 'error'); }
-};
-window.riskRaUse = (id) => { window._risk.wizRaId = id; window.riskNewPermit(); };
-
-// ---- الخطوة 6: ربط التصريح بتقييم معتمد (للأعمال المتوسطة فما فوق) ----
-const _riskWizReadPrev14 = window.riskWizRead;
-window.riskWizRead = () => {
-    _riskWizReadPrev14();
-    const w = window._risk.wiz, s = document.getElementById('riskF_ra');
-    if (w && s) w.raId = s.value;
-};
-const _riskWizRenderPrev14 = window.riskWizRender;
-window.riskWizRender = () => {
-    _riskWizRenderPrev14();
-    const w = window._risk.wiz; if (!w || w.step !== 2) return;
-    const t = window.riskWizType(); if (!t || t.level === 'low' || document.getElementById('riskRaPick')) return;
-    const list = window.riskRaApprovedList();
-    if (!w.raId && window._risk.wizRaId && list.some(a => a.id === window._risk.wizRaId)) w.raId = window._risk.wizRaId;
-    const opts = list.map(a => `<option value="${a.id}"${w.raId === a.id ? ' selected' : ''}>${window.esc(a.refNo)} · ${window.esc(a.activity || '')} · ${window.RISK_RA_LV[a.residualLevel] ? window.RISK_RA_LV[a.residualLevel].en : ''}</option>`).join('');
-    const box = `<div id="riskRaPick" class="mb-3 rounded-xl p-3" style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);">
-        <p class="text-sky-200 text-xs font-black mb-2">🛡️ Approved risk assessment (required) - تقييم مخاطر معتمد (مطلوب) *</p>
-        ${list.length ? `<select id="riskF_ra" class="erg-input lux-field-input text-right w-full"><option value="">— Select - اختر —</option>${opts}</select>`
-            : '<p class="text-amber-300 text-xs font-bold">No approved assessment. Complete Steps 1–2 first. - لا يوجد تقييم معتمد، أكمل الخطوتين 1 و2 أولاً.</p>'}</div>`;
-    document.getElementById('riskWizBody')?.insertAdjacentHTML('afterbegin', box);
-};
-const _riskWizNextPrev14 = window.riskWizNext;
-window.riskWizNext = () => {
-    const w = window._risk.wiz;
-    if (w && w.step === 2) {
-        window.riskWizRead();
-        const t = window.riskWizType();
-        if (t && t.level !== 'low' && !window.riskRaApprovedList().some(a => a.id === w.raId)) return window.showNotif('Select an approved risk assessment - اختر تقييم مخاطر معتمداً', 'error');
-    }
-    _riskWizNextPrev14();
-};
-const _riskNewPermitPrev14 = window.riskNewPermit;
-window.riskNewPermit = () => { _riskNewPermitPrev14(); const w = window._risk.wiz; if (w && window._risk.wizRaId) w.raId = window._risk.wizRaId; window._risk.wizRaId = ''; };
-
-// نسخة riskSubmit مع assessmentId (القواعد تشترطه لغير المنخفض)
-window.riskSubmit = async () => {
-    const w = window._risk.wiz, t = window.riskWizType();
-    if (!w || !t) return;
-    const ov = w.isOverride === true;
-    const bad = w.conds.filter(x => x.s === 'no').length;
-    if (w.conds.some(x => !x.s)) return window.showNotif('توجد شروط بلا إجابة', 'error');
-    if (bad && !ov) return window.showNotif('توجد شروط غير مستوفاة', 'error');
-    if (ov && (w.override || '').trim().length < 10) return window.showNotif('سبب التجاوز مطلوب', 'error');
-    const ra = window.riskRaApprovedList().find(a => a.id === w.raId);
-    if (t.level !== 'low' && !ra) return window.showNotif('Select an approved risk assessment - اختر تقييم مخاطر معتمداً', 'error');
-    const c = window.riskCtx(), now = Date.now();
-    const self = ov ? window.riskAuthOverride(t.level, c.role) : window.riskAuth(t.level, c.role);
-    const hrs = Number(window._risk.validityHours) || window.RISK_DEFAULT_VALIDITY_H;
-    const need = ov ? (t.level === 'critical' ? 'master' : 'owner')
-        : (t.level === 'low' ? 'auto' : (t.level === 'medium' ? 'leader' : (t.level === 'high' ? 'owner' : 'master')));
-    const data = {
-        permitNo: 'PTW-' + new Date().getFullYear() + '-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
-        companyId: c.companyId, leaderId: c.leaderId,
-        requesterId: c.uid, requesterName: c.name, requesterRole: c.role,
-        workTypeKey: t.key, workTypeLabel: t.label, level: t.level, needRole: need,
-        location: w.location.trim(), task: w.task.trim(), description: w.desc.trim(), workers: w.workers.trim(),
-        conditions: w.conds.map(x => ({ text: x.t, status: x.s })),
-        validityHours: hrs, createdAt: now
-    };
-    if (ra) { data.assessmentId = ra.id; data.assessmentNo = ra.refNo || ''; }
-    if (window._risk._permitExtra) Object.assign(data, window._risk._permitExtra);
-    if (ov) { data.overrideRequested = true; data.overrideReason = w.override.trim(); }
-    if (self) {
-        data.status = 'approved'; data.issuedAt = now; data.approvedAt = now; data.expiresAt = now + hrs * 3600000;
-        data.approvedBy = (t.level === 'low' && !ov) ? 'auto' : c.name; data.approvedByRole = (t.level === 'low' && !ov) ? 'auto' : c.role;
-    } else {
-        data.status = 'pending';
-    }
-    try {
-        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'risk_permits'), data);
-        window.riskWizClose();
-        window.showNotif(self ? '✅ صدر التصريح ' + data.permitNo : '📨 أُرسل الطلب للاعتماد', 'success');
-    } catch (e) {
-        console.error('risk submit', e);
-        window.showNotif('تعذر حفظ التصريح، تحقق من الصلاحيات', 'error');
-    }
-};
 
 </script>
 
