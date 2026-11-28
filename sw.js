@@ -1,7 +1,7 @@
 // ERG Service Worker — ضعه بجانب index.html في نفس المجلد على الاستضافة
 // صفحة التطبيق: الشبكة أولاً (فتصلك التحديثات دائماً) ثم النسخة المخزنة عند انقطاع الاتصال
 // مكتبات CDN: تُعرض من التخزين فوراً وتُحدَّث في الخلفية
-const VERSION = 'v2';
+const VERSION = 'v3';
 const STATIC_CACHE = 'erg-static-' + VERSION;
 const PAGE_CACHE = 'erg-pages-' + VERSION;
 const CDN_HOSTS = [
@@ -9,7 +9,15 @@ const CDN_HOSTS = [
     'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'
 ];
 
-self.addEventListener('install', () => { self.skipWaiting(); });
+const APP_ASSETS = ['./assets/css/app.css', './src/core/shared.js'];
+
+self.addEventListener('install', (e) => {
+    e.waitUntil(
+        caches.open(STATIC_CACHE)
+            .then(cache => cache.addAll(APP_ASSETS))
+            .then(() => self.skipWaiting())
+    );
+});
 
 self.addEventListener('activate', (e) => {
     e.waitUntil(
@@ -30,6 +38,24 @@ self.addEventListener('fetch', (e) => {
     if (/(firestore|identitytoolkit|securetoken|firebaseio)\.googleapis\.com$/.test(url.hostname)) return;
     if (/\.googleapis\.com$/.test(url.hostname) && !/^fonts\./.test(url.hostname)) return;
     if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) return;
+
+    // ملفات التطبيق المحلية: مخزنة للعمل دون اتصال مع تحديث خلفي
+    if (url.origin === self.location.origin &&
+        (url.pathname.endsWith('/assets/css/app.css') || url.pathname.endsWith('/src/core/shared.js'))) {
+        e.respondWith(
+            caches.open(STATIC_CACHE).then(async (cache) => {
+                const hit = await cache.match(req);
+                const net = fetch(req)
+                    .then(res => {
+                        if (res && res.status === 200) cache.put(req, res.clone());
+                        return res;
+                    })
+                    .catch(() => hit);
+                return hit || net;
+            })
+        );
+        return;
+    }
 
     // صفحة التطبيق: الشبكة أولاً
     const isPage = req.mode === 'navigate' ||
