@@ -1,5 +1,0 @@
-
-            /* نموذج الدخول القديم (loginFields) يبقى للإدارة فقط، دون أي تغيير في منطقه */
-            #loginTypeBtn_leader, #loginTypeBtn_member { display:none !important; }
-            #loginTypeSelector { grid-template-columns: 1fr !important; max-width: 280px; margin-inline: auto; }
-        
