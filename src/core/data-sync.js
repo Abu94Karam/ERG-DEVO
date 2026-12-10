@@ -1,4 +1,8 @@
-'use strict';
+// ES module — يعتمد على firebase-sdk.js، ويكشف ما تحتاجه الملفات الأخرى عبر window (انظر README).
+import { collection, onSnapshot, doc, query, getDocs, where } from './firebase-sdk.js';
+import { appId } from './firebase.js';
+import { auth } from './firebase-init.js';
+
 const _rawOnSnapshot = onSnapshot;
 async function startDataSync() {
     (window._syncUnsubs || []).forEach(u => { try { u(); } catch (e) {} });
@@ -292,6 +296,7 @@ if(window.userRole === 'master') {
 }
 
 }
+window.startDataSync = startDataSync;
 
 
 
@@ -372,4 +377,4 @@ window.viewGuide = () => {
     window.openWin('winGuide');
 };
 
-
+export { startDataSync };

@@ -1,4 +1,7 @@
-'use strict';
+// ES module — يعتمد على firebase-sdk.js، ويكشف ما تحتاجه الملفات الأخرى عبر window (انظر README).
+import { doc, setDoc, getDoc, serverTimestamp } from './firebase-sdk.js';
+import { appId } from './firebase.js';
+
 // ===== مخزن IndexedDB لسجل المواد (بديل localStorage الذي حده نحو 5MB) =====
 window._ergDbOpen = () => new Promise((res) => {
     try {
@@ -34,11 +37,11 @@ window.ergIdbPut = async (key, val) => {
 
 
 // --- المتغيرات الأمنية الجديدة للمنظومة ---
-let MASTER_HASH = ""; 
-let MASTER_SALT = ""; 
+window.MASTER_HASH = ""; 
+window.MASTER_SALT = ""; 
 window.AUTH_APP_ENABLED = true;
 window._adminOtpPhase = 0; 
-let MASTER_TOTP_SECRET = "";
+window.MASTER_TOTP_SECRET = "";
 
 let _totpTimeOffsetMs = 0;
 async function syncServerTime() {
@@ -55,4 +58,7 @@ async function syncServerTime() {
         _totpTimeOffsetMs = 0;
     }
 }
+window.syncServerTime = syncServerTime;
 window.getTotpNow = () => Date.now() + _totpTimeOffsetMs;
+
+export { syncServerTime };

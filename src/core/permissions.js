@@ -1,4 +1,7 @@
-'use strict';
+// ES module — يعتمد على firebase-sdk.js، ويكشف ما تحتاجه الملفات الأخرى عبر window (انظر README).
+import { collection, query, getDocs, where } from './firebase-sdk.js';
+import { appId } from './firebase.js';
+
 // ===== كتالوج المزايا الديناميكي — يُبنى تلقائيًا من قائمة تطبيقات سطح المكتب =====
 // أي تطبيق يُستحدث مستقبلاً ويُضاف لقائمة radialSections يصبح ميزة قابلة للتفعيل تلقائيًا بلا أي تعديل إضافي
 window.APP_FEATURE_KEY = { app_map: 'radar', app_cloud: 'cloud', app_dashboard: 'dashboard', app_risk: 'risk' }; // مفاتيح قديمة محفوظة للتوافق مع بيانات محفوظة سابقًا
@@ -356,4 +359,3 @@ window.manageLeaderTeam = (leaderId, leaderName) => {
     window.openWin('winTeam');
     window.renderTeamTable();
 };
-

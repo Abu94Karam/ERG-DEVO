@@ -1,4 +1,7 @@
-'use strict';
+// ES module — يعتمد على firebase-sdk.js، ويكشف ما تحتاجه الملفات الأخرى عبر window (انظر README).
+import { initializeApp, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, collection, doc, setDoc, getDoc, query, getDocs, where, getAuth } from './firebase-sdk.js';
+import { firebaseConfig, appId } from './firebase.js';
+
 // ===== إعدادات EmailJS =====
 const EMAILJS_SERVICE_ID = "service_994erg";
 const EMAILJS_PUBLIC_KEY = "wQ1UP5TJ8C4gv3Afp";
@@ -29,6 +32,7 @@ function generateRandomTOTPSecret() {
     }
     return secret;
 }
+window.generateRandomTOTPSecret = generateRandomTOTPSecret;
 
 
 
@@ -126,13 +130,16 @@ async function hashInput(text, salt) {
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
+window.hashInput = hashInput;
 
 const app = initializeApp(firebaseConfig);
+window.app = app;
 const auth = getAuth(app);
+window.auth = auth;
 
 
 // --- تفعيل التخزين المؤقت المتقدم بأمان (مع خطة طوارئ) ---
-let db;
+window.db = undefined;
 try {
     db = initializeFirestore(app, { 
         localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()}) 
@@ -170,4 +177,6 @@ function calcPrice(members, leaders) {
     const pm = (window.pricingConfig && window.pricingConfig.pricePerMember) || 30;
     return (l * pl) + (m * pm);
 }
+window.calcPrice = calcPrice;
 
+export { generateRandomTOTPSecret, hashInput, app, auth, calcPrice };
