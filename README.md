@@ -1,25 +1,79 @@
 # ERG — منصة الاستجابة الطارئة
 
-## هيكل الملفات (المرحلة 1)
+## طريقة التحميل (مهم)
+
+التطبيق كان سكربتاً واحداً (ES module) يتشارك متغيرات على مستوى الملف (`db` و`auth` و`MASTER_SALT` وغيرها).
+بعد التقسيم صار:
+
+1. `src/core/firebase-sdk.js` — **ES module** وحيد: يستورد Firebase SDK ويكشف دوالها كمتغيرات عامة.
+2. باقي ملفات `src/` — **سكربتات عادية بـ`defer`** تُنفَّذ **بنفس الترتيب المكتوب في `index.html`** وتتشارك نفس النطاق، فتعمل المتغيرات المشتركة كما كانت دون تعديل أي سطر منطقي.
+
+> **لا تغيّر ترتيب وسوم `<script>` في `index.html`.** كثير من الملفات يغلّف دوالَ ملفات سبقته (نمط `_riskXxxPrev`) أو يعيد تعريفها.
+> عند إضافة ميزة جديدة: أنشئ ملفاً جديداً وأضف وسمه في المكان المناسب من القائمة.
+
+## الهيكل
 
 ```
-index.html                  واجهة الصفحة فقط (HTML)
-assets/css/
-  base.css                  الأساسيات: الحركات، الوضع الفاتح، النظام التصميمي، الخطوط والتمرير
-  layout.css                الهيكل: الشريط السفلي، Bento، القائمة الجانبية، الشريط العلوي، الباقات، البطاقات
-  forms.css                 النماذج والنوافذ: أهداف اللمس، التاريخ، الشركة، القائد، العضو، الفريق
-  login-overrides.css       تعديلات نموذج الدخول
-  cameo-windows.css         نوافذ الاستيراد والرفع
-  risk.css                  نافذة تقييم المخاطر والتصاريح
-src/
-  boot/security-helpers.js  دوال esc/escJs وحماية محاولات الدخول (سكربت عادي، يُحمَّل أولاً)
-  boot/sw-register.js       تسجيل Service Worker
-  boot/login-ui.js          دوال واجهة الدخول الأولية
-  main.js                   المنطق الرئيسي كاملاً (ES module) — يُقسَّم في المرحلة 2
+index.html                  الواجهة فقط (HTML) + قائمة تحميل الملفات
+assets/css/                 base → layout → forms (ثم login-overrides و cameo-windows و risk داخل الصفحة بالترتيب نفسه)
+src/boot/                   سكربتات الإقلاع الصغيرة (تُحمَّل أولاً)
+src/core/                   Firebase والتخزين والجلسة والصلاحيات ومزامنة البيانات
+src/features/               الميزات: subscriptions, auth, companies, incidents, reports, map, hazards, comms, risk
+src/ui/                     التنقل والبحث والإشعارات والثيم
 api/                        دوال Vercel (login-v2, admin-login)
-sw.js                       Service Worker (يخزّن ملفات src/ و assets/ للعمل دون اتصال)
-package.json
+sw.js                       Service Worker (يخزّن src/ و assets/ للعمل دون اتصال)
 ```
 
-**ترتيب تحميل ملفات CSS مهم** (الأقدم أولاً) ولا يجوز تغييره.
-**المعاينة محلياً:** شغّل خادماً بسيطاً (مثل `npx serve`) ولا تفتح الملف بالنقر المزدوج، لأن ES modules لا تعمل من `file://`.
+## ملفات src/ بترتيب التحميل
+
+| الملف | KB | أسطر الأصل (داخل السكربت) |
+|---|---|---|
+| `src/core/firebase.js` | 1 | 1–18 |
+| `src/core/storage.js` | 2 | 19–75 |
+| `src/core/firebase-init.js` | 9 | 76–247 |
+| `src/features/subscriptions/packages-payment.js` | 28 | 248–761 |
+| `src/features/subscriptions/renewal-trial.js` | 24 | 762–1286 |
+| `src/features/auth/login.js` | 36 | 1287–1994 |
+| `src/features/incidents/emergency-report.js` | 10 | 1995–2174 |
+| `src/features/subscriptions/finance.js` | 19 | 2175–2482 |
+| `src/features/companies/hierarchy-hub.js` | 53 | 2483–3497 |
+| `src/core/session.js` | 10 | 3498–3611 |
+| `src/core/permissions.js` | 21 | 3612–3969 |
+| `src/features/companies/admin-tree.js` | 30 | 3970–4550 |
+| `src/features/companies/company-detail.js` | 15 | 4551–4832 |
+| `src/features/companies/leaders-members.js` | 51 | 4833–5755 |
+| `src/ui/navigation.js` | 26 | 5756–6272 |
+| `src/features/map/map.js` | 11 | 6273–6520 |
+| `src/features/reports/field-reports.js` | 21 | 6521–6916 |
+| `src/core/data-sync.js` | 18 | 6917–7290 |
+| `src/features/reports/pdf-export.js` | 23 | 7291–7728 |
+| `src/ui/entry-updates-pwa.js` | 16 | 7729–8097 |
+| `src/ui/search.js` | 6 | 8098–8185 |
+| `src/ui/notifications.js` | 6 | 8186–8315 |
+| `src/features/reports/stats-pdf.js` | 15 | 8316–8606 |
+| `src/features/subscriptions/pending-requests.js` | 20 | 8607–8975 |
+| `src/features/hazards/material-public-qr.js` | 18 | 8976–9277 |
+| `src/features/comms/chat-log.js` | 14 | 9278–9589 |
+| `src/features/reports/stats-engine.js` | 11 | 9590–9845 |
+| `src/features/risk/permits.js` | 57 | 9846–10663 |
+| `src/features/risk/risk-core.js` | 54 | 10664–11355 |
+| `src/features/risk/incidents-capas.js` | 52 | 11356–11771 |
+| `src/features/risk/audits.js` | 35 | 11772–12050 |
+| `src/features/risk/attachments.js` | 9 | 12051–12177 |
+| `src/features/risk/training.js` | 33 | 12178–12414 |
+| `src/features/risk/compliance-linking.js` | 28 | 12415–12720 |
+| `src/ui/theme-offline.js` | 14 | 12721–13058 |
+| `src/features/reports/reports-log.js` | 17 | 13059–13420 |
+| `src/features/hazards/cameo-storage.js` | 30 | 13421–13901 |
+| `src/features/hazards/erg-data-upload.js` | 18 | 13902–14323 |
+| `src/features/auth/company-gate.js` | 11 | 14324–14524 |
+| `src/features/companies/company-management-v2.js` | 23 | 14525–14929 |
+| `src/features/risk/hazard-identification.js` | 28 | 14930–15214 |
+| `src/features/risk/risk-assessment.js` | 41 | 15215–15634 |
+| `src/features/risk/jsa-swp-ppe.js` | 28 | 15635–15942 |
+| `src/features/risk/contractor-audit.js` | 14 | 15943–16044 |
+| `src/features/risk/incident-investigation.js` | 20 | 16045–16226 |
+| `src/features/risk/quality-path.js` | 13 | 16227–16347 |
+| `src/features/risk/bilingual-audit.js` | 2 | 16348–16375 |
+
+**المعاينة محلياً:** شغّل خادماً بسيطاً (مثل `npx serve`) ولا تفتح الملف بالنقر المزدوج.
