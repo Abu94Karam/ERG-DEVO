@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, setDoc } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== تقييم المخاطر: تخطيط القائمة الجانبية (الطبقة الأخيرة: تحل محل طبقات التبويب القديمة) =====
 // كل وحدة تظهر في القائمة فقط إذا كانت دالة عرضها موجودة؛ فإضافة وحدة جديدة لاحقاً تظهر تلقائياً.
 window.RISK_SIDE_ICONS = { dash: '📊', permits: '📋', ra: '⚠️', inc: '🚨', audit: '🔍', capa: '🛠️', training: '🎓', ppe: '🦺', emergency: '🚑', myrec: '🗂️' };
@@ -281,6 +284,3 @@ window.RISK_SIDE_ICONS.haz = '🔎';
 if (!window.RISK_TABS.some(t => t.k === 'haz')) {
     window.RISK_TABS.splice(1, 0, { k: 'haz', label: 'Step 1 · Hazards - ١ · تحديد الأخطار', panel: 'riskHazPanel', render: 'riskHazRender' });
 }
-
-
-

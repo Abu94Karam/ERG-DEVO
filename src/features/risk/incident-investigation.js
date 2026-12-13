@@ -1,4 +1,6 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { updateDoc } from '../../core/firebase-sdk.js';
+
 // ===== التحقيق في الحادث: ست خطوات ببوابات (صورة 7) — كل خطوة قائمة فحص ثنائية اللغة ولا تُفتح التالية قبل اكتمال السابقة =====
 // بند: [المعرّف، English، العربية، 'r' = مطلوب | 'o' = اختياري]
 window.RISK_INV_STEPS = [
@@ -178,6 +180,3 @@ window.riskIncOpen = (id) => {
         document.getElementById('riskIncDetailBody')?.insertAdjacentHTML('beforeend', `<div class="rounded-xl p-3 mt-3" style="background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.3);"><p class="text-emerald-300 text-xs font-black mb-1">Investigation record - سجل التحقيق (${done.length}/6)</p>${done.map(s => `<p class="text-slate-300 text-[11px] font-bold">✓ ${window.esc(s.t[0])} - ${window.esc(s.t[1])} · ${new Date(i.inv['s' + s.n]).toLocaleDateString('ar-SA')}</p>`).join('')}</div>`);
     }
 };
-
-
-

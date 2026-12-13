@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, setDoc, getDoc, addDoc, getDocs, writeBatch } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { generateRandomTOTPSecret, hashInput, auth, calcPrice } from '../../core/firebase-init.js';
+
 // ===== المدير: التدرّج شركات ← قادة ← أعضاء =====
 window._teamCompanyId = null;
 window._teamCompanyName = '';
@@ -147,6 +151,7 @@ const totpDisplay = document.getElementById('totpSecretDisplay');
         console.warn("Security Syncing...", e); 
     }
 }
+window.fetchSecurityConfig = fetchSecurityConfig;
 
 
 
@@ -580,3 +585,4 @@ document.getElementById('companyDetail_name').textContent = c.name;
     if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
 };
 
+export { fetchSecurityConfig };

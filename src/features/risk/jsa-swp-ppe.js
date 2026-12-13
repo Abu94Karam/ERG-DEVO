@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, onSnapshot, doc, setDoc, query, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== الخطوات 3 و4 و5 من سلسلة البوابات: JSA + إجراء العمل الآمن + فحص معدات الوقاية (محرك قوائم فحص ثنائي اللغة) =====
 // بند: [المعرّف، English، العربية، علامات: c = حرج (لا يُقبل N/A) | n = يُقبل N/A]
 window.RISK_CK = {
@@ -302,8 +305,3 @@ window.riskRaRenderDetail = (p) => {
     _riskRaDetailPrev15(p);
     const b = p.querySelector('button[onclick^="window.riskRaUse"]'); if (b) b.textContent = 'Next: Step 3 · JSA → التالي: تحليل سلامة المهمة';
 };
-
-
-
-
-

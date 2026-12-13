@@ -1,4 +1,5 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+
 // ===== مراجعة الثنائية اللغة: ترجمة كل نافذة منبثقة للمخاطر (لا النوافذ السبع الأولى فقط) =====
 Object.assign(window.RISK_TR, {
     'المراجِع': 'Reviewer - المراجِع', 'توقيع المدقق': 'Auditor signature - توقيع المدقق',
@@ -24,5 +25,3 @@ window.riskTrAudit = () => {
     });
     const list = [...out].sort(); console.log('Arabic-only texts: ' + list.length); console.log(JSON.stringify(list, null, 1)); return list;
 };
-
-

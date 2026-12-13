@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, query, addDoc } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== نظام البلاغات الطارئة =====
 window.openEmergencyReport = () => window.sendFieldReport({ quick: true });
 window._legacyOpenEmergencyReport = () => {
@@ -176,6 +179,3 @@ window.filterPayments = (query) => {
         item.style.display = !q || text.includes(q) ? '' : 'none';
     });
 };
-
-
-

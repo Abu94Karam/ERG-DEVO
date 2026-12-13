@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, setDoc, getDoc } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== تبويب «مسار الجودة» (صورة 4): 11 مساراً تدريبياً بتقدم لكل مستخدم =====
 // الموضوع: [English، العربية]
 window.RISK_QP = [
@@ -119,4 +122,3 @@ window.RISK_SIDE_ICONS.qpath = '🏅';
     const my = window.RISK_TABS.findIndex(t => t.k === 'myrec'), pos = my >= 0 ? my : window.RISK_TABS.length;
     window.RISK_TABS.splice(pos, 0, { k: 'qpath', label: 'Quality Path - مسار الجودة', panel: 'riskQPathPanel', render: 'riskQPathRender' });
 })();
-

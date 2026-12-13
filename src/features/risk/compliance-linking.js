@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, onSnapshot, doc, getDoc, updateDoc, query, addDoc, writeBatch, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===================== تقييم مخاطر — الدفعة 11: التلميع (حدود الامتثال لكل شركة + الصور في PDF) =====================
 
 // ---------- 1) حدود الامتثال القابلة للتعديل لكل شركة ----------
@@ -304,4 +307,3 @@ window.riskSaveSettings = async () => {
         window.riskCloseSettings(); if (window._risk.tab === 'audit') window.riskAuRender();
     } catch (e) { console.error('risk settings', e); window.showNotif('Could not save, check permissions - تعذر الحفظ، تحقق من الصلاحيات', 'error'); }
 };
-

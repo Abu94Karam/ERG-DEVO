@@ -1,4 +1,5 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+
 // ===== قالب تدقيق المقاولين EHS (74 بنداً في 12 قسماً — A إلى L) مضمَّن في الملف، ثنائي اللغة =====
 // يعمل مع وحدة التدقيق الموجودة (نموذج المشروع، OK/NOT OK/N/A، الملاحظة والإجراء التصحيحي، إنشاء CAPA، المراجعة، PDF).
 // إن وُجدت أقسام في Firestore (مجموعة risk_audit) تُفضَّل على المضمَّن.
@@ -99,5 +100,3 @@ window.riskLoadAuditCats = async () => {
     if (!window._risk.auditCats || !window._risk.auditCats.length) window._risk.auditCats = window.riskAuditDefaults();
 };
 window._risk.auditCats = window._risk.auditCats && window._risk.auditCats.length ? window._risk.auditCats : window.riskAuditDefaults();
-
-

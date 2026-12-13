@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, query, getDocs, writeBatch, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ======================================================
 // محرك رفع بيانات ERG — النظام المطور
 // ======================================================
@@ -419,5 +422,3 @@ window.loadDesktopStats = async () => {
         }
     } catch(e) { console.warn('Desktop stats failed', e); }
 };
-
-

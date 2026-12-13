@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, query, getDocs, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== أدوات التحكم بالخريطة =====
 window.mapLocateMe = () => {
     if (!window.map) return;
@@ -245,5 +248,3 @@ window.markersLayer.addTo(map);
 window.genAutoKey = (t) => { const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let k = ""; for (let i = 0; i < 7; i++) k += c.charAt(Math.floor(Math.random() * c.length)); document.getElementById(t).value = (t === 'new_lk' ? 'LDR-' : 'MEM-') + k; };
         
         window.exportRegistryBackup = async () => { const b = new Blob([JSON.stringify({ registry: window.appData, subscribers: window.subscribers, timestamp: Date.now() }, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `ERG_BACKUP.json`; a.click(); };
-        
-

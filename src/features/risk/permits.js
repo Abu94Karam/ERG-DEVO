@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, onSnapshot, doc, getDoc, updateDoc, query, addDoc, writeBatch, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { auth } from '../../core/firebase-init.js';
+
 // ===================== تقييم مخاطر · تصاريح العمل (الدفعة 1) =====================
 window.RISK_LEVELS = {
     low:      { label: 'منخفض', color: '#10b981', rank: 0, who: 'تلقائي عند اكتمال الشروط' },
@@ -813,7 +817,3 @@ window.riskToggleOverride = async () => {
         window.showNotif('تعذر التبديل، تحقق من القواعد', 'error');
     }
 };
-
-
-
-

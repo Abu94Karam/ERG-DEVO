@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, onSnapshot, doc, setDoc, updateDoc, query, addDoc, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== الخطوة 2 من سلسلة البوابات: تقييم المخاطر (Risk Assessment) — مصفوفة 5×5 + هرم الضوابط + اعتماد حسب الخطر المتبقي =====
 window.RISK_RA_LIK = [['Rare', 'نادر'], ['Unlikely', 'غير محتمل'], ['Possible', 'محتمل'], ['Likely', 'مرجح'], ['Almost certain', 'شبه مؤكد']];
 window.RISK_RA_SEV = [['Negligible', 'طفيفة'], ['Minor', 'بسيطة'], ['Moderate', 'متوسطة'], ['Major', 'كبيرة'], ['Catastrophic', 'كارثية']];
@@ -416,6 +419,3 @@ window.riskSubmit = async () => {
         window.showNotif('تعذر حفظ التصريح، تحقق من الصلاحيات', 'error');
     }
 };
-
-
-

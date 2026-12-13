@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, query, getDocs, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== محرك لوحة الإحصاء =====
 window.refreshDashboard = async () => {
     // جلب البيانات من Firebase إذا لم تكن محملة (مفلترة حسب الصلاحية)
@@ -252,6 +255,3 @@ window.renderLauncher = () => {
     // المالية للمدير فقط — إخفاء صريح في التجربة وعند القائد
     D('app_finance', M && !window.isTrial);
 };
-
-
-

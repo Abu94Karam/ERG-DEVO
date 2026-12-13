@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, query, addDoc } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== بحث وفلتر المشتركين =====
 window.filterSubs = () => {
     const query = document.getElementById('subSearchInput')?.value.trim().toLowerCase() || '';
@@ -299,5 +302,3 @@ window.toggleChat = () => {
         window.openChat();
     }
 };
-
-

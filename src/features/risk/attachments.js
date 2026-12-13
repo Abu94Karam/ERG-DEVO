@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, setDoc, query, deleteDoc, getDocs, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===================== تقييم مخاطر — الدفعة 9: الصور والمرفقات (بدون Firebase Storage) =====================
 // تُضغط الصورة في المتصفح (حد أقصى 1280px، JPEG، حتى ~280KB) وتُحفظ كوثيقة في risk_photos مرتبطة بالحادث أو التدقيق أو الإجراء.
 window.RISK_PHOTO_MAX = 6;
@@ -122,7 +125,3 @@ window.riskCapaOpen = (id) => {
     document.getElementById('riskCapaDetailBody')?.insertAdjacentHTML('beforeend', window.riskPhotoSection('capa', id, c.leaderId, window.riskCapaManager()));
     window.riskPhotoLoad('capa', id, c.leaderId);
 };
-
-
-
-

@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, onSnapshot, query, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== تصدير سجل البلاغات PDF =====
 window.exportReportsPDF = () => {
     const reports = window.allReports || [];
@@ -356,8 +359,3 @@ window.renderArchive = () => {
         </div>
     `).join('');
 };
-
-
-
-
-

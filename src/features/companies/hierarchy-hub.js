@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, setDoc, getDoc, updateDoc, deleteDoc, getDocs, writeBatch, signInAnonymously } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { auth, calcPrice } from '../../core/firebase-init.js';
+
 // ===== هرم الشركات: شركة ← قادة ← أعضاء (نافذة واحدة بزر رجوع وشريط مسار) =====
 window._hub = { cid: null, lid: null, tab: 'leaders' };
 window._hubSubs = (cid) => (window.subscribers || []).filter(s => (s.companyId || s.id) === cid);
@@ -945,7 +949,7 @@ window.guideData = {};
 window.leakSize = 'small'; 
 window.searchMode = 'un';
 window.activeMaterial = null; 
-let map = null;
+window.map = null;
 
 // --- نظام حماية بصمة الجهاز ---
 const getDeviceId = () => {
@@ -953,6 +957,7 @@ const getDeviceId = () => {
     if(!id) { id = 'DEV-' + crypto.randomUUID(); localStorage.setItem('fortress_device_signature', id); }
     return id;
 };
+window.getDeviceId = getDeviceId;
 
 
 
@@ -1012,5 +1017,4 @@ window.showNotif = (t, type) => {
     }, 3000);
 };
 
-
-
+export { getDeviceId };

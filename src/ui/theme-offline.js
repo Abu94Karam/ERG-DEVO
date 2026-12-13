@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, getDoc, signOut } from '../core/firebase-sdk.js';
+import { appId } from '../core/firebase.js';
+import { hashInput, app, auth } from '../core/firebase-init.js';
+
 // ===== Dark / Light Mode Engine =====
 window.toggleTheme = () => {
     const isLight = document.body.classList.toggle('light-mode');
@@ -334,6 +338,3 @@ window.genMemberKey = (inputId) => {
     }
     document.getElementById(inputId).value = "MEM-" + k;
 };
-
-
-

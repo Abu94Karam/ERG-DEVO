@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, updateDoc, addDoc, getDocs } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===================== تقييم مخاطر — الدفعة 8: التفتيش والتدقيق + لوحة المؤشرات =====================
 window.RISK_AU_RATING = { compliant: { label: 'Compliant - مطابق', color: '#10b981' }, improve: { label: 'Needs improvement - يحتاج تحسين', color: '#eab308' }, non_compliant: { label: 'Non-compliant - غير مطابق', color: '#ef4444' } };
 window.RISK_AU_KIND = { audit: 'EHS Compliance Audit - تدقيق امتثال', inspection: 'Site Inspection - تفتيش ميداني' };
@@ -274,7 +277,3 @@ window.riskDashRender = () => {
             ${card(`<p class="text-white text-xs font-black mb-2">Audit compliance, latest - الامتثال في آخر التدقيقات</p>${last.length ? `<div class="flex items-end gap-2 h-24">${last.map(a => `<div class="flex-1 flex flex-col items-center justify-end" title="${esc(a.refNo)}"><span class="text-[9px] text-slate-300 font-black">${a.score}</span><div style="width:100%;height:${Math.max(4, a.score)}%;background:${(window.RISK_AU_RATING[window.riskAuRate(a.score)] || {}).color};border-radius:4px 4px 0 0"></div></div>`).join('')}</div>` : '<p class="text-slate-600 text-xs">No audits yet - لا توجد تدقيقات بعد</p>'}`)}</div>
         ${overdue.length ? card(`<p class="text-rose-300 text-xs font-black mb-2">⚠️ Overdue actions - إجراءات متأخرة</p>${overdue.slice(0, 5).map(c => `<div onclick="window.riskCapaOpen('${c.id}')" class="text-xs text-slate-200 py-1 cursor-pointer" style="border-top:1px solid rgba(255,255,255,0.06)">${esc(c.title)} <span class="text-slate-500">· ${esc(c.owner || '')} · ${esc(c.due || '')}</span></div>`).join('')}`).replace('class="rounded-2xl p-4"', 'class="rounded-2xl p-4 mt-3"') : ''}`;
 };
-
-
-
-

@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, setDoc, getDoc, updateDoc, query, addDoc, deleteDoc, getDocs, writeBatch, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { generateRandomTOTPSecret, hashInput, calcPrice } from '../../core/firebase-init.js';
+
 // ===== سقوف الشركة: القراءة من مستند الشركة، وإن غابت تُحسب من القادة الحاليين =====
 window.getCompanyQuota = async (force = false) => {
     const myId = window.myCompanyId || window.activeKey;
@@ -918,7 +922,3 @@ window.clearAllReports = () => {
         }
     });
 };
-
-
-
-

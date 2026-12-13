@@ -1,4 +1,9 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, setDoc } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { auth } from '../../core/firebase-init.js';
+import { getIsoValue } from '../subscriptions/renewal-trial.js';
+
 // ===== البلاغ الميداني + مشاركة الموقع المباشر (وظيفتان منفصلتان) + علامات الفريق على الرادار =====
 window._fieldReportBusy = false;
 window._posWatch = null;

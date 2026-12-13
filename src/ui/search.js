@@ -1,4 +1,6 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { query } from '../core/firebase-sdk.js';
+
 // ===== نافذة عرض الكود السري =====
 window.showKeyAlert = (title, key) => {
     const modal = document.getElementById('keyAlertModal');
@@ -86,4 +88,3 @@ window.cmdGoLeader = (id) => { window.closeCommandPalette(); window.openWin('win
 window.cmdGoCompany = (id) => { window.closeCommandPalette(); window.coOpen(); window.coSelect(id); };
 window.cmdGoMaterial = (name) => { window.closeCommandPalette(); window.openWin('winERG'); setTimeout(() => { const inp = document.getElementById('sInput'); if (inp) { inp.value = name; window.handleSearch?.(); } }, 300); };
 window.cmdGoReport = () => { window.closeCommandPalette(); window.openWin('winReports'); };
-

@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, setDoc, getDoc, deleteDoc, getDocs, writeBatch } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===================== تقييم مخاطر — الدفعة 3: مكتبة أنواع العمل في Firestore =====================
 window.RISK_SEED_TYPES = window.RISK_SEED_TYPES || (window.RISK_WORK_TYPES || []).slice();
 window._risk.libFromDb = false;
@@ -688,6 +691,3 @@ window.riskLibImportPack = async (input) => {
     }
     input.value = '';
 };
-
-
-

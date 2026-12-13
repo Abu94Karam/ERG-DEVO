@@ -1,4 +1,5 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+
 // ===== إدارة الشركات — التصميم الجديد (المرحلة 1: الهيكل) =====
 window._coFilter = 'all';
 window._coSelected = null;
@@ -399,8 +400,3 @@ window.coLoadPayments = async (id) => {
         if (!/تعذر/.test(src.innerHTML)) window._coPayCache[id] = src.innerHTML;
     }
 };
-
-
-
-
-

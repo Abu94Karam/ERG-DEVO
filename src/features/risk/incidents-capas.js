@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, onSnapshot, doc, getDoc, updateDoc, query, addDoc, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===================== تقييم مخاطر — الدفعة 7: الحوادث + الإجراءات التصحيحية والوقائية (CAPA) =====================
 window.RISK_INC_CLASSES = [['near_miss', 'Near Miss', 'حادث وشيك'], ['first_aid', 'First Aid Case', 'حالة إسعاف أولي'], ['medical', 'Medical Treatment Case', 'حالة علاج طبي'], ['restricted', 'Restricted Work Case', 'حالة عمل مقيّد'], ['lti', 'Lost Time Injury (LTI)', 'إصابة مع فقدان وقت عمل'], ['fatality', 'Fatality', 'وفاة'], ['property', 'Property Damage', 'ضرر بالممتلكات'], ['environmental', 'Environmental Incident', 'حادث بيئي'], ['dangerous', 'Dangerous Occurrence', 'واقعة خطرة']].map(x => ({ key: x[0], label: x[1] + ' - ' + x[2] }));
 window.RISK_INC_NEED = { near_miss: 'leader', first_aid: 'leader', medical: 'owner', restricted: 'owner', lti: 'owner', property: 'owner', environmental: 'owner', dangerous: 'owner', fatality: 'master' };
@@ -410,8 +413,3 @@ window.riskCapaStep = async (id, to) => {
     try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'risk_capa', id), upd); window.showNotif('✅ Action updated - تم تحديث الإجراء', 'success'); window.riskCapaCloseDetail(); }
     catch (e) { console.error('capa step', e); window.showNotif('Could not update, check permissions - تعذر التحديث، تحقق من الصلاحيات', 'error'); }
 };
-
-
-
-
-

@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, onSnapshot, doc, updateDoc, query, addDoc, deleteDoc, writeBatch, where } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===================== تقييم مخاطر — الدفعة 10: التدريب + معدات الوقاية + الطوارئ =====================
 window.RISK_TRAIN_COURSES = ['Fire Fighting - مكافحة الحريق', 'First Aid - الإسعافات الأولية', 'Chemical Safety & SDS - السلامة الكيميائية وصحائف السلامة', 'Working at Height - العمل على الارتفاعات', 'Confined Space Entry - دخول الأماكن المغلقة', 'Electrical Safety & LOTO - السلامة الكهربائية والعزل', 'Lifting & Rigging - الرفع والربط', 'Manual Handling - المناولة اليدوية', 'Hot Work - الأعمال الساخنة', 'Defensive Driving - القيادة الدفاعية', 'Site Safety Induction - التعريف بسلامة الموقع', 'Emergency Response & Evacuation - الاستجابة للطوارئ والإخلاء', 'Risk Assessment / JSA - تقييم المخاطر', 'Incident Investigation (RCA) - التحقيق في الحوادث', 'ISO 45001 Awareness - التوعية بآيزو 45001', 'Internal Auditor Training - تدريب المدقق الداخلي', 'PPE Use & Care - استخدام معدات الوقاية والعناية بها', 'Toolbox Talk - الحديث القصير قبل العمل'];
 // الأرقام = فترة فحص/مراجعة مقترحة بالأشهر (قابلة للتعديل؛ تعليمات الشركة المصنِّعة هي المرجع)
@@ -231,8 +234,3 @@ window.riskDashRender = () => {
     const k = (label, v, color, tab) => `<div onclick="window.riskTabSet('${tab}')" class="rounded-2xl p-3 text-center cursor-pointer" style="background:${color}1a;border:1px solid ${color}40;"><p class="text-2xl font-black" style="color:${color}">${v}</p><p class="text-[10px] font-black text-slate-300 mt-1">${label}</p></div>`;
     panel.insertAdjacentHTML('beforeend', `<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">${k('Training expired - تدريبات منتهية', n(tr, 'expired'), '#ef4444', 'training')}${k('Training expiring ≤30d - تدريبات تنتهي قريباً', n(tr, 'expiring'), '#eab308', 'training')}${k('PPE overdue/damaged - معدات متأخرة أو تالفة', n(pp, 'expired', 'damaged'), '#ef4444', 'ppe')}${k('Emergency plans overdue review - خطط طوارئ تحتاج مراجعة', n(pl, 'expired'), '#f97316', 'emergency')}</div>`);
 };
-
-
-
-
-

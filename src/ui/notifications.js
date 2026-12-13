@@ -1,4 +1,5 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+
 // ===== مركز الإشعارات =====
 window.renderNotifCenter = () => {
     const list = document.getElementById('notifCenterList');
@@ -124,8 +125,3 @@ window.closeConfirm = () => {
         if (desktop) desktop.classList.remove('hidden');
     }
 };
-
-
-
-
-

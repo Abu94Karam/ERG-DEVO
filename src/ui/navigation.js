@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, setDoc, getDoc, query } from '../core/firebase-sdk.js';
+import { appId } from '../core/firebase.js';
+
 // ===== مزامنة إعدادات المستخدم مع Firestore: user_prefs/{docId} =====
 window.PREF_SYNC_PREFIXES = ['erg_theme', 'erg_onboarding_seen_', 'chat_seen_'];
 window._isSyncPref = (k) => window.PREF_SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -515,4 +518,3 @@ const mode = window.searchMode || 'un';
         dropdown.classList.remove('hidden');
     }
 };
-

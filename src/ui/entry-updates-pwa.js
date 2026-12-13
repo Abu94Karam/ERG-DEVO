@@ -1,4 +1,10 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, getDoc, updateDoc, signInAnonymously, onAuthStateChanged } from '../core/firebase-sdk.js';
+import { appId } from '../core/firebase.js';
+import { syncServerTime } from '../core/storage.js';
+import { auth, calcPrice } from '../core/firebase-init.js';
+import { fetchSecurityConfig } from '../features/companies/admin-tree.js';
+
 // ===== تحديث بيانات القائد =====
 window.updateSub = async () => {
     const docId = window._editingSubId;
@@ -365,6 +371,3 @@ window.copyText = (text) => {
         fallbackCopy();
     }
 };
-
-
-

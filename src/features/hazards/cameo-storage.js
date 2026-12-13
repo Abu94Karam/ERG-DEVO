@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, setDoc, getDoc, getDocs, writeBatch } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { app } from '../../core/firebase-init.js';
+
 // ======================================================
 // ⚗️ تطبيق توافق التخزين (CAMEO) — بياناته في السحابة
 // المسار: artifacts/{appId}/public/data/cameo_data
@@ -474,9 +478,3 @@ window.openWin = (id) => {
     if (id === 'winCameo') setTimeout(window.initCameo, 50);
     if (id === 'winImportCameo') setTimeout(window.loadCameoStats, 300);
 };
-
-
-
-
-
-

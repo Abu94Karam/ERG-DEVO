@@ -1,4 +1,5 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+
 // ===== تصدير PDF للوحة الإحصاء =====
 window.exportDashboardPDF = () => {
     const reports   = window.allReports   || [];
@@ -288,5 +289,3 @@ window.exportDashboardPDF = () => {
             .catch(() => { if (el.parentNode) document.body.removeChild(el); });
     }, 150);
 };
-
-

@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, setDoc } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { getIsoValue } from '../subscriptions/renewal-trial.js';
+
 // ===== تصدير PDF للمادة (alias) =====
 window.exportMaterialPDF = async () => {
     if (!window.checkFeatureAccess('pdfExport')) return;
@@ -435,5 +439,3 @@ window.setLeakSize = (s) => {
             }; 
             r.readAsText(file); 
         };
-
-
