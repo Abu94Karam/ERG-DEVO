@@ -23,6 +23,7 @@ src/core/                   Firebase والتخزين والجلسة والصل�
 src/features/               الميزات: subscriptions, auth, companies, incidents, reports, map, hazards, comms, risk
 src/ui/                     التنقل والبحث والإشعارات والثيم
 api/                        دوال Vercel (login-v2, admin-login)
+tools/check.mjs             أداة فحص الهيكل (npm run check)
 sw.js                       Service Worker (يخزّن src/ و assets/ للعمل دون اتصال)
 ```
 
@@ -38,12 +39,14 @@ sw.js                       Service Worker (يخزّن src/ و assets/ للعم�
 | `src/features/auth/login.js` | 37 | 1287–1994 |
 | `src/features/incidents/emergency-report.js` | 10 | 1995–2174 |
 | `src/features/subscriptions/finance.js` | 19 | 2175–2482 |
-| `src/features/companies/hierarchy-hub.js` | 53 | 2483–3497 |
+| `src/features/companies/hierarchy-hub.js` | 28 | 2483–2985 |
+| `src/features/companies/leader-sidebar-team.js` | 26 | 2986–3497 |
 | `src/core/session.js` | 11 | 3498–3611 |
 | `src/core/permissions.js` | 21 | 3612–3969 |
 | `src/features/companies/admin-tree.js` | 30 | 3970–4550 |
 | `src/features/companies/company-detail.js` | 15 | 4551–4832 |
-| `src/features/companies/leaders-members.js` | 51 | 4833–5755 |
+| `src/features/companies/leaders-members.js` | 26 | 4833–5259 |
+| `src/features/companies/company-add-totp.js` | 26 | 5260–5755 |
 | `src/ui/navigation.js` | 26 | 5756–6272 |
 | `src/features/map/map.js` | 12 | 6273–6520 |
 | `src/features/reports/field-reports.js` | 21 | 6521–6916 |
@@ -57,7 +60,8 @@ sw.js                       Service Worker (يخزّن src/ و assets/ للعم�
 | `src/features/hazards/material-public-qr.js` | 18 | 8976–9277 |
 | `src/features/comms/chat-log.js` | 15 | 9278–9589 |
 | `src/features/reports/stats-engine.js` | 12 | 9590–9845 |
-| `src/features/risk/permits.js` | 57 | 9846–10663 |
+| `src/features/risk/permits.js` | 24 | 9846–10211 |
+| `src/features/risk/permit-approval-qr.js` | 33 | 10212–10663 |
 | `src/features/risk/risk-core.js` | 54 | 10664–11355 |
 | `src/features/risk/incidents-capas.js` | 52 | 11356–11771 |
 | `src/features/risk/audits.js` | 35 | 11772–12050 |
@@ -77,5 +81,16 @@ sw.js                       Service Worker (يخزّن src/ و assets/ للعم�
 | `src/features/risk/incident-investigation.js` | 20 | 16045–16226 |
 | `src/features/risk/quality-path.js` | 13 | 16227–16347 |
 | `src/features/risk/bilingual-audit.js` | 3 | 16348–16375 |
+
+## أدوات المطوّر
+
+```
+npm run dev      # معاينة محلية (يشغّل خادماً بسيطاً؛ لا تفتح index.html بالنقر المزدوج)
+npm run check    # فحص سلامة الهيكل قبل كل رفع (لا يحتاج تثبيت مكتبات)
+```
+
+`npm run check` يتحقق من: وجود كل الملفات المرتبطة، وأن كل ملف في `src/` له وسم في `index.html`، وصحة الصياغة،
+وأن كل `import` يشير إلى ملف **يُحمَّل قبله**. ويعمل تلقائياً على GitHub عند كل رفع (`.github/workflows/check.yml`).
+عند ظهور خطأ تحميل بعد تعديل، شغّله أولاً: غالباً يدلّك على السبب مباشرة.
 
 **المعاينة محلياً:** شغّل خادماً بسيطاً (مثل `npx serve`) ولا تفتح الملف بالنقر المزدوج.

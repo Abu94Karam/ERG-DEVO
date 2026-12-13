@@ -2,6 +2,10 @@
   "name": "erg-login-api",
   "private": true,
   "version": "1.0.0",
+  "scripts": {
+    "dev": "npx --yes serve .",
+    "check": "node tools/check.mjs"
+  },
   "dependencies": {
     "firebase-admin": "^12.7.0",
     "otpauth": "^9.3.4"

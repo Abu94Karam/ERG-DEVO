@@ -2,6 +2,7 @@
 import { doc, getDoc, signInWithCustomToken } from '../../core/firebase-sdk.js';
 import { appId } from '../../core/firebase.js';
 import { auth } from '../../core/firebase-init.js';
+import { getDeviceId } from '../companies/leader-sidebar-team.js';
 
 // ===== بوابة الشركات: الرمز التعريفي ← قائد/عضو ← الكود =====
 // الرمز التعريفي يبقى في الذاكرة فقط (لا يُحفظ في المتصفح) ويُرسل للخادم مع كل محاولة.
