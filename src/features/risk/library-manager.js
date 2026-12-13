@@ -14,7 +14,7 @@ const val = (id) => ($(id)?.value || '').trim();
 const lines = (id) => ($(id)?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
 const splitLabel = (label) => { const s = String(label || ''), i = s.indexOf(' - '); return i > 0 ? [s.slice(0, i), s.slice(i + 3)] : ['', s]; };
 const ICONS = ['⚠️', '🏗️', '🔥', '⚡', '🧪', '🕳️', '🪜', '🔧', '🚜', '🧯', '🔦', '📋'];
-const M = () => (window._risk.libm = window._risk.libm || { tab: 'types', types: null, gloss: null, q: '', lv: 'all', st: 'all', gq: '', gc: 'all', edit: null, gedit: null, pending: null });
+const M = () => (window._risk.libm = window._risk.libm || { tab: 'types', types: null, gloss: null, q: '', lv: 'all', st: 'all', gq: '', gc: 'all', edit: null, gedit: null, audit: null, aedit: null, pending: null });
 const note = (m, t) => window.showNotif(m, t || 'info');
 const isMaster = () => window.userRole === 'master';
 
@@ -31,7 +31,7 @@ const ensure = () => {
 window.riskLibOpen = async () => {
     if (!isMaster()) return note('المكتبة للمدير العام فقط', 'error');
     ensure().classList.add('rkl-on');
-    const m = M(); m.edit = null; m.gedit = null; m.pending = null;
+    const m = M(); m.edit = null; m.gedit = null; m.aedit = null; m.pending = null;
     $('riskLibmBody').innerHTML = '<p class="rkl-empty">جاري التحميل...</p>';
     try { await loadTypes(); } catch (e) { console.error('lib load', e); note('تعذر تحميل المكتبة، تحقق من الصلاحيات', 'error'); }
     render();
@@ -51,11 +51,13 @@ const refreshWizard = async () => { try { await window.riskLoadLibrary(); } catc
 
 const render = () => {
     const m = M();
-    $('riskLibmTabs').innerHTML = [['types', 'أنواع العمل', m.types ? m.types.length : ''], ['gloss', 'القاموس', m.gloss ? m.gloss.length : ''], ['backup', 'نسخ احتياطي واستيراد', '']]
+    $('riskLibmTabs').innerHTML = [['types', 'أنواع العمل', m.types ? m.types.length : ''], ['gloss', 'القاموس', m.gloss ? m.gloss.length : ''], ['audit', 'قوائم التدقيق', m.audit ? m.audit.length : ''], ['inc', 'تصنيفات الحوادث', ''], ['backup', 'نسخ احتياطي واستيراد', '']]
         .map(([k, l, n]) => `<button class="rkl-tab${m.tab === k ? ' on' : ''}" onclick="window.riskLibm.tab('${k}')">${l}${n !== '' ? ` <span>${n}</span>` : ''}</button>`).join('');
     const body = $('riskLibmBody');
     if (m.tab === 'types') body.innerHTML = m.edit ? typeForm() : typesView();
     else if (m.tab === 'gloss') body.innerHTML = m.gedit ? glossForm() : glossView();
+    else if (m.tab === 'audit') body.innerHTML = m.aedit ? auditForm() : auditView();
+    else if (m.tab === 'inc') body.innerHTML = incView();
     else body.innerHTML = backupView();
     if (m.tab === 'types' && !m.edit) renderTypesList();
     if (m.tab === 'gloss' && !m.gedit) renderGlossList();
@@ -136,6 +138,47 @@ const glossForm = () => {
 };
 const slug = (en, i) => String(en).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || ('t' + i);
 
+// ---------- قوائم التدقيق (risk_audit) ----------
+// سقف قواعد Firestore: سجل التدقيق الواحد لا يُحفظ إن تجاوزت بنوده 150 (risk_audits.items.size() <= 150)
+const AU_MAX = 150;
+const loadAudit = async () => {
+    const snap = await getDocs(COL('risk_audit'));
+    M().audit = snap.docs.map(d => ({ key: d.id, ...d.data() })).filter(c => c.letter && Array.isArray(c.items))
+        .sort((a, b) => String(a.letter).localeCompare(String(b.letter)));
+};
+const auTotal = (skipKey) => (M().audit || []).reduce((n, c) => n + (c.key === skipKey ? 0 : c.items.length), 0);
+const refreshAuditCats = async () => { try { await window.riskLoadAuditCats(); } catch (e) { /* تُحدَّث عند الفتح التالي */ } };
+const auditView = () => {
+    const m = M(), list = m.audit;
+    if (list === null) return '<p class="rkl-empty">جاري التحميل...</p>';
+    const tot = auTotal();
+    const rows = list.map(c => { const [en, ar] = splitLabel(c.title); return `<div class="rkl-row"><span class="rkl-let">${_E(c.letter)}</span><div class="rkl-main"><p class="rkl-name">${_E(ar)}${en ? `<small>${_E(en)}</small>` : ''}</p><p class="rkl-meta">${c.items.length} بنداً</p></div>
+        <div class="rkl-act"><button onclick="window.riskLibm.aEdit('${K(c.key)}')">تعديل</button><button class="d" onclick="window.riskLibm.aDel('${K(c.key)}')">حذف</button></div></div>`; }).join('');
+    return `<div class="rkl-card"><p class="rkl-p">هذه الأقسام يراها القادة عند تدقيق مقاول أو تفتيش موقع. إن لم يوجد أي قسم هنا يستعمل التطبيق القوائم المضمّنة. <b>لا يُحفظ أي تدقيق يتجاوز مجموع بنوده ${AU_MAX} بنداً.</b></p>
+        <p class="rkl-count${tot > AU_MAX ? ' bad' : ''}">${list.length} قسم · ${tot} / ${AU_MAX} بنداً</p>
+        <div class="rkl-foot" style="margin-top:8px"><button class="rkl-pri" onclick="window.riskLibm.aNew()">➕ قسم جديد</button>${list.length ? '' : '<button class="rkl-sec" onclick="window.riskLibm.aSeed()">⬇️ تحميل القوائم المضمّنة للتعديل</button>'}</div></div>${rows || '<p class="rkl-empty">لا أقسام في قاعدة البيانات: التطبيق يستعمل القوائم المضمّنة حالياً.</p>'}`;
+};
+const auditForm = () => {
+    const e = M().aedit;
+    return `<p class="rkl-h">${e.isNew ? 'قسم تدقيق جديد' : 'تعديل قسم التدقيق'}</p>
+        <div class="rkl-g2"><div><label>الحرف *</label><input id="rklAl" class="rkl-in" maxlength="3" dir="ltr" value="${_E(e.letter)}" style="max-width:120px;text-transform:uppercase"></div><div></div>
+        <div><label>العنوان بالعربية *</label><input id="rklAar" class="rkl-in" value="${_E(e.ar)}"></div><div><label>العنوان بالإنجليزية</label><input id="rklAen" class="rkl-in" dir="ltr" value="${_E(e.en)}"></div></div>
+        <label>البنود (بند في كل سطر، بصيغة English - عربي) * <small id="rklAcnt"></small></label><textarea id="rklAitems" rows="12" class="rkl-in" oninput="window.riskLibm.aCount()">${_E(e.items)}</textarea>
+        <div class="rkl-foot"><button class="rkl-pri" onclick="window.riskLibm.aSave()">حفظ</button><button class="rkl-sec" onclick="window.riskLibm.aCancel()">إلغاء</button></div>`;
+};
+
+// ---------- تصنيفات الحوادث (risk_meta/incidentClasses) ----------
+// المفاتيح ومن يراجع كل تصنيف ثابتة في قواعد Firestore (incNeedOk)، فيُسمح بتعديل الأسماء فقط
+const INC_DEFAULT = (window.RISK_INC_CLASSES || []).map(x => ({ key: x.key, label: x.label }));
+const INC_WHO = { near_miss: 'القائد', first_aid: 'القائد', medical: 'مالك الشركة', restricted: 'مالك الشركة', lti: 'مالك الشركة', property: 'مالك الشركة', environmental: 'مالك الشركة', dangerous: 'مالك الشركة', fatality: 'المدير العام' };
+const incView = () => {
+    const cur = window.RISK_INC_CLASSES || [];
+    const rows = cur.map((c, i) => { const [en, ar] = splitLabel(c.label); return `<div class="rkl-row"><div class="rkl-main"><p class="rkl-meta" style="margin:0 0 6px" dir="ltr">${_E(c.key)} · يراجعه: ${INC_WHO[c.key] || '—'}</p>
+        <div class="rkl-g2"><input id="rklIc${i}ar" class="rkl-in" style="margin:0" value="${_E(ar)}" placeholder="الاسم بالعربية"><input id="rklIc${i}en" class="rkl-in" style="margin:0" dir="ltr" value="${_E(en)}" placeholder="English name"></div></div></div>`; }).join('');
+    return `<div class="rkl-card"><p class="rkl-p">هذه التصنيفات تظهر عند الإبلاغ عن حادث. <b>المفاتيح ومن يراجع كل تصنيف ثابتة في قواعد الأمان</b>، لذلك يمكنك تعديل الأسماء فقط.</p>
+        <div class="rkl-foot"><button class="rkl-pri" onclick="window.riskLibm.iSave()">حفظ الأسماء</button><button class="rkl-sec" onclick="window.riskLibm.iReset()">استعادة الأسماء الأصلية</button></div></div>${rows}`;
+};
+
 // ---------- النسخ الاحتياطي والاستيراد ----------
 const backupView = () => {
     const p = M().pending;
@@ -143,7 +186,7 @@ const backupView = () => {
         <ul>${p.lines.map(l => `<li>${_E(l)}</li>`).join('')}</ul>
         ${p.warn.length ? `<p class="rkl-warn">تنبيهات (${p.warn.length}): ${_E(p.warn.slice(0, 6).join(' · '))}${p.warn.length > 6 ? ' ...' : ''}</p>` : ''}
         <div class="rkl-foot"><button class="rkl-pri" onclick="window.riskLibm.applyImport()">تطبيق الاستيراد (${p.ops.length} مستند)</button><button class="rkl-sec" onclick="window.riskLibm.cancelImport()">إلغاء</button></div></div>` : '';
-    return `<div class="rkl-card"><p class="rkl-h">تصدير نسخة احتياطية</p><p class="rkl-p">ملف JSON يضم أنواع العمل (بحالة التفعيل) والقاموس والأخطار وصندوق الأدوات وقوائم التدقيق وقواعد المصفوفة. احتفظ به قبل أي تعديل كبير.</p><button class="rkl-pri" onclick="window.riskLibm.exportAll()">⬇️ تصدير النسخة الاحتياطية</button></div>
+    return `<div class="rkl-card"><p class="rkl-h">تصدير نسخة احتياطية</p><p class="rkl-p">ملف JSON يضم أنواع العمل (بحالة التفعيل) والقاموس وقوائم التدقيق وتصنيفات الحوادث والأخطار وصندوق الأدوات وقواعد المصفوفة. احتفظ به قبل أي تعديل كبير.</p><p class="rkl-p">ملاحظة: الأخطار وصندوق الأدوات والمصفوفة والتسلسل والمراجع والبوابات تُحفظ في النسخة وتُستعاد منها، لكن التطبيق لا يقرأها حالياً في أي شاشة.</p><button class="rkl-pri" onclick="window.riskLibm.exportAll()">⬇️ تصدير النسخة الاحتياطية</button></div>
         <div class="rkl-card"><p class="rkl-h">استيراد حزمة أو نسخة احتياطية</p><p class="rkl-p">تُعرض معاينة بما سيُضاف وما سيُحدَّث، ولا يُكتب شيء قبل أن تؤكد.</p><input type="file" id="rklFile" accept=".json,application/json" multiple onchange="window.riskLibm.pickFile(this)" class="rkl-file"></div>${prev}`;
 };
 const buildOps = (pack, now, ctx) => {
@@ -176,7 +219,10 @@ const buildOps = (pack, now, ctx) => {
 };
 
 const api = window.riskLibm = {
-    tab: (k) => { const m = M(); m.tab = k; m.edit = null; m.gedit = null; m.pending = null; render(); },
+    tab: async (k) => {
+        const m = M(); m.tab = k; m.edit = null; m.gedit = null; m.aedit = null; m.pending = null; render();
+        if (k === 'audit' && m.audit === null) { try { await loadAudit(); } catch (e) { console.error('audit load', e); m.audit = []; note('تعذر تحميل قوائم التدقيق', 'error'); } if (m.tab === 'audit') render(); }
+    },
     // --- أنواع العمل ---
     search: (v) => { M().q = v || ''; renderTypesList(); },
     setLv: (k) => { M().lv = k; render(); }, setSt: (k) => { M().st = k; render(); },
@@ -250,6 +296,62 @@ const api = window.riskLibm = {
         window.showConfirm('حذف مصطلح', 'حذف «' + g.en + '» من القاموس؟', async () => {
             try { await deleteDoc(REF('risk_glossary', g.key)); window._risk.gloss = null; await loadGloss(); render(); note('حُذف المصطلح', 'success'); }
             catch (err) { console.error('gloss del', err); note('تعذر الحذف', 'error'); }
+        });
+    },
+    // --- قوائم التدقيق ---
+    aNew: () => { M().aedit = { isNew: true, key: '', letter: '', ar: '', en: '', items: '' }; render(); api.aCount(); },
+    aEdit: (k) => { const c = (M().audit || []).find(x => x.key === U(k)); if (!c) return; const [en, ar] = splitLabel(c.title); M().aedit = { isNew: false, key: c.key, letter: c.letter, ar, en, items: c.items.join('\n') }; render(); api.aCount(); },
+    aCancel: () => { M().aedit = null; render(); },
+    aCount: () => { const el = $('rklAcnt'); if (!el) return; const n = lines('rklAitems').length, e = M().aedit, tot = auTotal(e && e.key) + n; el.textContent = `(${n} بنداً هنا · المجموع ${tot} / ${AU_MAX})`; },
+    aSave: async () => {
+        const m = M(), e = m.aedit; if (!e || !isMaster()) return;
+        const letter = val('rklAl').toUpperCase(), ar = val('rklAar'), en = val('rklAen'), items = lines('rklAitems');
+        if (!/^[A-Z0-9]{1,3}$/.test(letter)) return note('الحرف: من 1 إلى 3 أحرف إنجليزية أو أرقام', 'error');
+        if ((m.audit || []).some(c => c.key !== e.key && String(c.letter) === letter)) return note('هذا الحرف مستخدم في قسم آخر', 'error');
+        if (!ar && !en) return note('عنوان القسم مطلوب', 'error');
+        if (!items.length) return note('أدخل بنداً واحداً على الأقل', 'error');
+        if (items.some(x => x.length > 300)) return note('أحد البنود أطول من 300 حرف', 'error');
+        const total = auTotal(e.key) + items.length;
+        if (total > AU_MAX) return note(`مجموع البنود سيصبح ${total} وهو يتجاوز ${AU_MAX}؛ لن يُحفظ أي تدقيق. قلّل البنود.`, 'error');
+        const title = en && ar ? en + ' - ' + ar : (ar || en), key = e.isNew ? 'cat-' + letter : e.key;
+        try {
+            await setDoc(REF('risk_audit', key), { letter, title, items, updatedAt: Date.now() }, { merge: true });
+            m.aedit = null; await loadAudit(); await refreshAuditCats(); render(); note('✅ حُفظ قسم التدقيق', 'success');
+        } catch (err) { console.error('audit save', err); note('تعذر الحفظ، تحقق من الصلاحيات', 'error'); }
+    },
+    aDel: (k) => {
+        const c = (M().audit || []).find(x => x.key === U(k)); if (!c || !isMaster()) return;
+        window.showConfirm('حذف قسم التدقيق', 'سيُحذف القسم «' + c.letter + '». إن حذفت كل الأقسام يعود التطبيق إلى القوائم المضمّنة. التدقيقات المحفوظة لا تتأثر. متابعة؟', async () => {
+            try { await deleteDoc(REF('risk_audit', c.key)); await loadAudit(); await refreshAuditCats(); render(); note('حُذف القسم', 'success'); }
+            catch (err) { console.error('audit del', err); note('تعذر الحذف', 'error'); }
+        });
+    },
+    aSeed: async () => {
+        if (!isMaster() || typeof window.riskAuditDefaults !== 'function') return;
+        const defs = window.riskAuditDefaults();
+        try {
+            const b = writeBatch(db), now = Date.now();
+            defs.forEach(c => b.set(REF('risk_audit', 'cat-' + c.letter), { letter: c.letter, title: c.title, items: c.items, updatedAt: now }));
+            await b.commit(); await loadAudit(); await refreshAuditCats(); render(); note(`✅ حُمّل ${defs.length} قسماً للتعديل`, 'success');
+        } catch (err) { console.error('audit seed', err); note('تعذر التحميل، تحقق من الصلاحيات', 'error'); }
+    },
+    // --- تصنيفات الحوادث ---
+    iSave: async () => {
+        if (!isMaster()) return;
+        const cur = window.RISK_INC_CLASSES || [], data = [];
+        for (let i = 0; i < cur.length; i++) {
+            const ar = val('rklIc' + i + 'ar'), en = val('rklIc' + i + 'en');
+            if (!ar && !en) return note('اسم التصنيف «' + cur[i].key + '» مطلوب', 'error');
+            data.push({ key: cur[i].key, label: en && ar ? en + ' - ' + ar : (ar || en) });
+        }
+        try { await setDoc(REF('risk_meta', 'incidentClasses'), { data, updatedAt: Date.now() }); window.RISK_INC_CLASSES = data; render(); note('✅ حُفظت أسماء التصنيفات', 'success'); }
+        catch (err) { console.error('inc save', err); note('تعذر الحفظ، تحقق من الصلاحيات', 'error'); }
+    },
+    iReset: () => {
+        if (!isMaster()) return;
+        window.showConfirm('استعادة الأسماء الأصلية', 'ستعود أسماء تصنيفات الحوادث إلى الأصل المضمّن. متابعة؟', async () => {
+            try { await deleteDoc(REF('risk_meta', 'incidentClasses')); window.RISK_INC_CLASSES = INC_DEFAULT.map(x => ({ key: x.key, label: x.label })); render(); note('استُعيدت الأسماء الأصلية', 'success'); }
+            catch (err) { console.error('inc reset', err); note('تعذرت الاستعادة', 'error'); }
         });
     },
     // --- نسخ احتياطي واستيراد ---
