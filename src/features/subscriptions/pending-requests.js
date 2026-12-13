@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, setDoc, getDoc, updateDoc, getDocs, writeBatch } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { generateRandomTOTPSecret } from '../../core/firebase-init.js';
+
 // ===== عرض طلبات الاشتراك المعلقة للمدير =====
 window.loadPendingRequests = async () => {
     if (window.userRole !== 'master') return;
@@ -365,6 +369,3 @@ window.initAutoLock = () => {
     });
     resetTimer();
 };
-
-
-

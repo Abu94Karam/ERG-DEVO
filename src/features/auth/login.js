@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, getDoc, updateDoc, signInWithCustomToken, signInWithEmailAndPassword, signOut } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { hashInput, auth } from '../../core/firebase-init.js';
+
 // ===== الدخول عبر بوابة الخادم (Vercel) للقائد والعضو =====
 // مرحلة انتقالية: يعمل فقط إذا فُعّل للتجربة (localStorage.erg_srv_login = '1') أو إذا صارت القيمة الافتراضية true.
 // عند تعذّر الخادم (غير منشور/لا اتصال/خطأ 5xx) يرجع تلقائياً إلى الطريقة القديمة.
@@ -704,6 +708,3 @@ if (c.collect) {
     window.showNotif("⛔ لا يوجد طلب تحقق نشط", "error");
     document.getElementById('otpModal').classList.replace('flex', 'hidden');
 };
-
-
-

@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { doc, setDoc, getDoc, updateDoc, deleteDoc } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { hashInput } from '../../core/firebase-init.js';
+
 // ===== طلب تجديد الاشتراك =====
 window.requestRenewal = () => {
     if (window.myCompanyId && window.myCompanyId !== window.activeKey && !window.isCompanyOwner) {
@@ -176,6 +180,7 @@ const getIsoValue = (val) => {
         return parts[1] ? parts[1].trim() : (parts[0] ? parts[0].trim() : val);
     }
 };
+window.getIsoValue = getIsoValue;
 
 
 
@@ -524,3 +529,4 @@ window.activateTrialByAdmin = async (phoneHash, name, phone, email) => {
     }
 };
 
+export { getIsoValue };

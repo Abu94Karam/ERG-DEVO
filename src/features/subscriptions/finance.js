@@ -1,4 +1,7 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, getDocs, writeBatch } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+
 // ===== نافذة المالية والاشتراكات =====
 window.financeTab = (tab) => {
         ['stats','pending','trials','payments','blocked','pricing'].forEach(t => {
@@ -304,6 +307,3 @@ window.saveSubscriberFeatures = async (id, applyAll = false) => {
         window.showNotif('فشل الحفظ', 'error');
     }
 };
-
-
-

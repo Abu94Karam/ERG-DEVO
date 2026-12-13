@@ -1,4 +1,8 @@
-'use strict';
+// ES module — الاستيراد من src/core، وما تحتاجه الملفات الأخرى مكشوف عبر window (انظر README).
+import { collection, doc, setDoc, getDoc, updateDoc, addDoc, deleteDoc, getDocs } from '../../core/firebase-sdk.js';
+import { appId } from '../../core/firebase.js';
+import { calcPrice } from '../../core/firebase-init.js';
+
 // ===== إدارة الأسعار والباقات (لوحة المدير) =====
 window.loadPricingSettings = async () => {
     try {
@@ -511,5 +515,3 @@ window.resendActivationEmail = async (reqId) => {
         window.showNotif('⚠️ تعذّر إعادة الإرسال', 'error');
     }
 };
-
-

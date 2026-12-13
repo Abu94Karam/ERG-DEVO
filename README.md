@@ -6,7 +6,8 @@
 
 1. `src/core/firebase-sdk.js` — module يستورد Firebase SDK، **يصدّر** دوالها (`export`) ويكشفها أيضاً على `window` للملفات القديمة.
 2. ملفات `src/core/` الستة (`firebase` و`storage` و`firebase-init` و`session` و`permissions` و`data-sync`) — **ES modules حقيقية** تستعمل `import` من `firebase-sdk.js` ومن بعضها.
-3. بقية الملفات (`features/` و`ui/`) — سكربتات عادية بـ`defer` تتشارك نفس النطاق كما كانت.
+3. ملفات `features/auth/` (`login` و`company-gate`) و`features/subscriptions/` (`packages-payment` و`renewal-trial` و`finance` و`pending-requests`) — **ES modules** أيضاً، وتستورد من `core/` عبر مسارات نسبية.
+4. بقية الملفات (`features/` الأخرى و`ui/`) — سكربتات عادية بـ`defer` تتشارك نفس النطاق كما كانت، وتُحوَّل تباعاً.
 
 **جسر التوافق:** ما تحتاجه الملفات القديمة من الـmodules (`appId` و`db` و`auth` و`MASTER_SALT` و`hashInput` و`startDataSync`...) مكشوف على `window` مباشرة بعد تعريفه، فتبقى الإشارة إليه بالاسم المجرّد تعمل. المتغيرات التي تتغير قيمتها (`db` و`MASTER_HASH` و`MASTER_SALT` و`MASTER_TOTP_SECRET`) أصبحت خصائص على `window`.
 
